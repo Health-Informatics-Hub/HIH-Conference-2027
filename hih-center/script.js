@@ -20,15 +20,17 @@ document.addEventListener('keydown', event => {
   }
 });
 
-const translatedPage = new URL(languageSwitch.href);
-function syncLanguageLink() {
-  translatedPage.hash = /^#[\w-]+$/.test(location.hash) && document.getElementById(location.hash.slice(1))
-    ? location.hash
-    : '';
-  languageSwitch.href = translatedPage.href;
+const translatedPage = languageSwitch ? new URL(languageSwitch.href) : null;
+if (translatedPage) {
+  function syncLanguageLink() {
+    translatedPage.hash = /^#[\w-]+$/.test(location.hash) && document.getElementById(location.hash.slice(1))
+      ? location.hash
+      : '';
+    languageSwitch.href = translatedPage.href;
+  }
+  syncLanguageLink();
+  addEventListener('hashchange', syncLanguageLink);
 }
-syncLanguageLink();
-addEventListener('hashchange', syncLanguageLink);
 
 const story = document.querySelector('main');
 const stages = [...story.querySelectorAll(':scope > section')];
@@ -78,7 +80,16 @@ addEventListener('resize', scheduleStoryUpdate);
 if ('ResizeObserver' in window) new ResizeObserver(scheduleStoryUpdate).observe(story);
 updateStory();
 
-const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}}),{threshold:.15});document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const revealObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add('visible');
+      revealObserver.unobserve(entry.target);
+    }
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+}
 const process = document.querySelector('.process');
 const processDetail = document.getElementById('process-detail');
 if (process && processDetail) {
@@ -368,9 +379,9 @@ if (welcome && typeof welcome.showModal === 'function') {
   });
   const navigation = performance.getEntriesByType('navigation')[0];
   const previousPage = document.referrer ? new URL(document.referrer) : null;
-  const switchedLanguage = navigation?.type === 'navigate'
+  const switchedLanguage = translatedPage && navigation?.type === 'navigate'
     && previousPage?.origin === translatedPage.origin
     && (previousPage.pathname === translatedPage.pathname
       || (previousPage.pathname.endsWith('/') && previousPage.pathname + 'index.html' === translatedPage.pathname));
-  if (!switchedLanguage) welcome.showModal();
+  if (!switchedLanguage && !location.hash && navigation?.type !== 'reload') welcome.showModal();
 }
