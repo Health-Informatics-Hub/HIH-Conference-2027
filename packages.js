@@ -1,5 +1,14 @@
 "use strict";
 (() => {
+ const query=new URLSearchParams(location.search);
+ const oldLink=/^#(?:payment(?:\/|$)|signin\/|details$)/.test(location.hash);
+ const passFromLink=['both','workshop','conference'].includes(query.get('pass'));
+ const route=document.querySelector('#registration-route');
+ if(route){
+  if(query.get('mode')!=='attend'&&!passFromLink&&!oldLink)return;
+  route.hidden=true;
+  document.querySelector('#attendee-flow').hidden=false;
+ }
  const RATES={workshop:{government:5000,private:6000,student:3000},conference:{government:5000,private:6000,student:2000},both:{government:9000,private:11000,student:4000}};
  const PASSES=[
   {id:'both',days:4,title:'Workshop + conference',date:'27–30 Apr 2027',desc:'Access to both tracks over four days'},
