@@ -1,0 +1,29 @@
+.submission-page{background:#f3f7fd;color:#14264a}
+.submission-page [hidden]{display:none!important}
+.submission-hero{background:linear-gradient(110deg,#061734,#1a3d74);color:#fff;padding:clamp(38px,6vw,70px) 0;border-bottom:3px solid #caa15e}
+.submission-hero .eyebrow{color:#f2cc87}
+.submission-hero h1{font-size:clamp(2.1rem,5vw,4.2rem);line-height:1.12;margin-bottom:14px}
+.submission-hero p:last-child{max-width:70ch;margin:0;color:#dfeaff}
+.submission-layout{display:grid;grid-template-columns:minmax(0,275px) minmax(0,1fr);gap:25px;padding-block:32px 60px;align-items:start}
+.submission-aside,.submission-card{background:#fff;border:1px solid #d5e0f1;border-radius:8px;padding:clamp(15px,3vw,28px)}
+.submission-aside h2,.submission-card h2{font-size:1.28rem}
+.submission-aside a{display:block;padding:12px;background:#eef4fc;border-left:3px solid #ce895c;margin-bottom:12px;text-decoration:none}
+.submission-aside a:hover,.submission-aside a:focus-visible{background:#fff0df}
+.submission-aside a span{display:block;font-size:.9rem;color:#425675}
+.submission-aside p,.submission-note{color:#465a78;font-size:.9rem;margin-bottom:0}
+.submission-card form,.submission-card fieldset{display:grid;gap:14px}
+.submission-card form>button,.submission-card>button{justify-self:start;margin-top:6px}
+.submission-card label{font-weight:700;display:grid;gap:4px}
+.submission-card :is(input:not([type=radio],[type=checkbox]),select,textarea){width:100%;max-width:100%;min-width:0;color:inherit;background:#fbfcff;border:1px solid #afc1dd;border-radius:4px;padding:8px 10px;font:inherit;font-weight:400}
+.submission-card :is(input,select,textarea,button):focus-visible{outline:2px solid #b94c13;outline-offset:2px}
+.submission-card small{color:#465a78;font-weight:400}
+.submission-card fieldset{padding:12px 16px 16px;border:1px solid #d5e0f1;border-radius:5px;margin:0;min-width:0}
+.submission-card legend{font-weight:800;padding:0 6px}
+.submission-card .submission-radio{display:flex;gap:8px;align-items:baseline;font-weight:500}
+.submission-card input[type=radio],.submission-card input[type=checkbox]{accent-color:#ae460f}
+.submission-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.submission-account{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;margin-bottom:16px;border-bottom:1px solid #d5e0f1;overflow-wrap:anywhere}
+#submit-history{border-top:1px solid #d5e0f1;margin-top:20px;padding-top:16px}
+#submit-status{margin-top:14px;font-weight:700;overflow-wrap:anywhere}
+#submit-status[data-error="1"]{color:#9b2f1c}
+@media(max-width:740px){.submission-layout,.submission-grid{grid-template-columns:1fr}.submission-layout{gap:14px}}

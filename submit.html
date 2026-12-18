@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Presentation submissions | HIH 2027</title>
+<link rel="icon" href="assets/hih-logo.png" type="image/png"><link rel="stylesheet" href="styles.css?v=motion30"><link rel="stylesheet" href="submission.css"><script defer src="submission.js"></script>
+</head>
+<body class="submission-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head"><div class="wrap bar"><a class="brand" href="index.html"><img class="brand-mark" src="assets/hih-logo.png" alt="" width="48" height="43"><span>Health Informatics Hub<small>CHULABHORN ROYAL ACADEMY</small></span></a><a class="button outline" href="register.html">Attendee registration</a></div></header>
+<main id="main">
+<section class="submission-hero"><div class="wrap"><p class="eyebrow">HIH CONFERENCE 2027 · CALL FOR PRESENTATIONS</p><h1>Submit a presentation</h1><p>E-poster and 3-Minute Talk submissions are separate from attendee registration. This is a local preview, not an open call.</p></div></section>
+<div class="wrap submission-layout">
+<aside class="submission-aside"><h2>Presentation tracks</h2><a href="#eposter"><strong>E-poster</strong><span>Submit a digital poster as PDF or an HTTPS viewing link.</span></a><a href="#talk"><strong>3-Minute Talk</strong><span>Submit presentation slides as PPTX or PDF, or an HTTPS viewing link.</span></a><p>File formats and size are preview settings. Formal requirements will be announced by the organisers.</p></aside>
+<div class="submission-main">
+<section class="submission-card" id="submit-auth"><h2>Sign in to submit</h2><p>Use a sample email ending in <code>.invalid</code>. No email is sent.</p>
+<form id="submit-login"><label>Email address<input type="email" name="email" placeholder="presenter@example.invalid" autocomplete="email" maxlength="160" required></label><button class="button primary" type="submit">Request demo sign-in link</button></form>
+<button class="button secondary" id="submit-token" type="button" hidden>Open demo sign-in link</button></section>
+<section class="submission-card" id="submit-workspace" hidden>
+<div class="submission-account"><span id="submit-account"></span><button class="button secondary" id="submit-signout" type="button">Sign out</button></div>
+<form id="present-form">
+<h2 id="submit-track-title">Presentation details</h2>
+<label>Presentation track<select name="track" required><option value="">Select a track</option><option value="eposter">E-poster</option><option value="talk">3-Minute Talk</option></select></label>
+<div class="submission-grid"><label>Presenter's full name<input name="presenter" maxlength="120" autocomplete="name" required></label><label>Organisation or university<input name="affiliation" maxlength="180" autocomplete="organization" required></label></div>
+<label>Presentation title<input name="title" maxlength="220" required></label>
+<label>Abstract or project summary<textarea name="abstract" rows="5" maxlength="2400" required></textarea></label>
+<div class="submission-grid"><label>Co-authors (optional)<input name="coauthors" maxlength="400"></label><label>Keywords (optional)<input name="keywords" maxlength="200"></label></div>
+<fieldset>
+<legend>Presentation material</legend>
+<label class="submission-radio"><input type="radio" name="method" value="file" checked>Upload a file</label>
+<label class="submission-radio"><input type="radio" name="method" value="link">Submit a link</label>
+<label id="submit-file-box">Choose a file<input type="file" name="attachment" required accept=".pdf"><small id="submit-format">Select a presentation track to see permitted file types.</small></label>
+<label id="submit-link-box" hidden>HTTPS viewing link<input type="url" name="material_url" maxlength="2000" placeholder="https://…" disabled><small>Use view-only access and check that the review team can open the link. The system does not open submitted links.</small></label>
+</fieldset>
+<label class="submission-radio"><input type="checkbox" name="ack" required>I am using sample material only. No real submissions, clinical information, or personal data.</label>
+<button class="button primary" type="submit">Save demo submission</button>
+<p class="submission-note">Saving a submission does not confirm acceptance, register you as an attendee, or collect any fee.</p>
+</form>
+<section id="submit-history" hidden><h2>Your demo submissions</h2><ul id="submit-references"></ul></section>
+</section>
+<p id="submit-status" aria-live="polite" role="status"></p>
+</div></div></main>
+</body></html>

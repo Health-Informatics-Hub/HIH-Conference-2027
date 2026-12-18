@@ -40,3 +40,7 @@ The full English centre copy with the staff directory remains local under hih-ce
 - Virasakdi Chongsuvivatwong: https://profiles.tdr-global.net/Virasakdi.Chongsuvivatwong
 
 Confirm portrait reuse permissions before public deployment.
+
+### Presentation submissions (local preview)
+
+Open submit.html through the loopback server. It reuses demo email sign-in but saves separately from attendee registration. Use E-poster (PDF) or 3-Minute Talk (PDF/PPTX), or an HTTPS view link; max 8 MiB. Only use sample data. Uploads are stored privately in SQLite outside the web folder. An EP-/3MT- reference acknowledges local receipt, not acceptance. No mail, review workflow, public access or payment is enabled. Confirm formats, deadline, file scanning, reviewer permissions and retention before any live call.

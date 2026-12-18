@@ -8,7 +8,9 @@
  ];
  const CATEGORIES={government:'Government',private:'General public / private sector',student:'Student'};
  const root=document.querySelector('#pass-options'),category=document.querySelector('#pass-category'),summary=document.querySelector('#pass-summary'),open=document.querySelector('#pass-continue'),panel=document.querySelector('#application-step'),review=document.querySelector('#pass-review'),close=document.querySelector('#pass-close');
- let selected=PASSES[0].id,finished=false;
+ const requestedPass=new URLSearchParams(location.search).get("pass");
+ const defaultPass=PASSES.some(pass=>pass.id===requestedPass)?requestedPass:PASSES[0].id;
+ let selected=defaultPass,finished=false;
 
  const money=n=>new Intl.NumberFormat('en-GB').format(n);
  const amt=n=>'THB '+money(n);
@@ -29,7 +31,7 @@
  root.addEventListener('change',e=>{if(e.target.name==='pass'){selected=e.target.value;finished=false;updateSummary();}});
  category.addEventListener('change',()=>{finished=false;updatePrices();updateSummary();});
  const form=document.querySelector('#registration-form'),error=document.querySelector('#application-error'),save=document.querySelector('#save-registration');
- const fields=form.elements, support=document.querySelector('#support-fields'),dietary=document.querySelector('#dietary-field'),abstract=document.querySelector('#abstract-field'),level=document.querySelector('#level-field'),participation=document.querySelector('#participation-field');
+ const fields=form.elements, support=document.querySelector('#support-fields'),dietary=document.querySelector('#dietary-field'),level=document.querySelector('#level-field');
  const messages={
    duplicate_email:'This sample email is already registered. Use a different sample email.',
    invalid_email:'Check the email address.',
@@ -45,9 +47,6 @@
    if(support.hidden){fields.allergen.value='';fields.access_support.value='';}
    dietary.hidden=fields.meal_preference.value!=='other';fields.dietary_other.disabled=dietary.hidden;
    level.hidden=selected==='conference';fields.workshop_level.disabled=level.hidden;
-   participation.hidden=selected==='workshop';
-   if(participation.hidden)fields.participation.value='attendee';
-   abstract.hidden=fields.participation.value!=='presenter';fields.abstract_reference.disabled=abstract.hidden;
  }
 
  form.addEventListener('change',syncForm);
@@ -313,7 +312,7 @@
    try{await payApi('/api/email-demo/signout',{});}
    catch{payError.textContent=authMessage('offline');return;}
    authEpoch++;setAccount(null);form.reset();authForm.reset();inbox.hidden=true;emailLink.removeAttribute('href');
-   selected=PASSES[0].id;finished=false;labelContent();history.replaceState(null,'',location.pathname+location.search);openEmailGate();
+   selected=defaultPass;finished=false;labelContent();history.replaceState(null,'',location.pathname+location.search);openEmailGate();
  });
  addEventListener('popstate',()=>{if(applyPaymentHash())return;if(authUser)authLanding(authUser);else openEmailGate();});
 

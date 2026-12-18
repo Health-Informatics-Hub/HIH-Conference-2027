@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Registration and sample documents for the HIH International Conference 2027"><title>Registration | HIH 2027</title>
-<link rel="icon" type="image/png" href="assets/hih-logo.png?v=2"><link rel="stylesheet" href="styles.css?v=agenda18"><link rel="stylesheet" href="registration.css"><link rel="stylesheet" href="application.css?v=agenda18"><script defer src="i18n.js?v=agenda18"></script><script defer src="app.js?v=agenda18"></script><script defer src="packages.js?v=agenda18"></script></head>
+<link rel="icon" type="image/png" href="assets/hih-logo.png?v=2"><link rel="stylesheet" href="styles.css?v=agenda18"><link rel="stylesheet" href="registration.css"><link rel="stylesheet" href="application.css?v=agenda18"><script defer src="i18n.js?v=agenda18"></script><script defer src="app.js?v=agenda18"></script><script defer src="packages.js?v=routes34"></script></head>
 <body class="registration-page"><a class="skip" href="#content">Skip to content</a>
 <header class="site-head"><div class="wrap bar"><a class="brand" href="index.html"><img class="brand-mark" src="assets/hih-logo.png" alt="" width="48" height="43"><span>Health Informatics Hub<small>CHULABHORN ROYAL ACADEMY</small></span></a><div class="head-actions"><a href="index.html" class="button outline"><span data-locale="en">Event home</span></a></div></div></header>
 <main id="content">
+<aside class="wrap" style="padding-block:16px 0"><a class="button secondary" href="submit.html">Submit an E-poster or 3-Minute Talk</a></aside>
 <section id="email-entry" class="wrap wizard-details" aria-labelledby="email-title"><div class="wizard-form-card email-auth-card">
  <p class="eyebrow">HIH CONFERENCE 2027</p>
  <h1 id="email-title"><span data-locale="en">Sign in with email</span></h1>
@@ -70,8 +71,7 @@
 <fieldset class="application-fields"><legend><span data-locale="en">2. Affiliation and participation</span></legend><div class="application-grid">
 <label><span data-locale="en">Organisation / institution *</span><input name="affiliation" required maxlength="180"></label>
 <label><span data-locale="en">Job title / programme (optional)</span><input name="job_title" maxlength="100"></label>
-<div id="participation-field"><label><span data-locale="en">Participation</span><select name="participation"><option value="attendee">Attendee</option><option value="presenter">Presenter</option></select></label></div>
-<div id="abstract-field" hidden><label><span data-locale="en">Submission reference (optional)</span><input name="abstract_reference" maxlength="40"></label></div>
+<input type="hidden" name="participation" value="attendee">
 <div id="level-field"><label><span data-locale="en">Data experience (optional)</span><select name="workshop_level"><option value="">Not specified</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label></div>
 </div><label class="application-tick"><input type="checkbox" name="receipt_requested"><span><span data-locale="en">I need a receipt or reimbursement document (no tax details needed now).</span></span></label></fieldset>
 <fieldset class="application-fields"><legend><span data-locale="en">3. Meals and accessibility (optional)</span></legend>

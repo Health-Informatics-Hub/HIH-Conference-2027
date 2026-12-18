@@ -6,6 +6,8 @@ import binascii
 import hashlib
 import csv
 import json
+import io
+import zipfile
 import os
 from contextlib import closing
 from datetime import datetime, timezone
@@ -61,7 +63,7 @@ CREATE TABLE IF NOT EXISTS payment_evidence (
 
 """
 PUBLIC = {"index.html","register.html","styles.css","registration.css","application.css",
-          "app.js","program.js","i18n.js","packages.js","abstract-example.txt"}
+          "app.js","program.js","i18n.js","packages.js","abstract-example.txt","submit.html","submission.css","submission.js"}
 ASSETS = {".html",".css",".js",".png",".jpg",".jpeg",".webp",".svg",".woff2",".mp4",".ico",".txt"}
 FIELDS = {"first_name":90,"last_name":90,"badge_name":100,"email":160,"phone":40,
           "affiliation":180,"job_title":100,"country":80,"abstract_reference":40,
@@ -81,7 +83,7 @@ def db_open(path):
 def init(path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(db_open(path)) as db:
-        db.executescript(SCHEMA + AUTH_SQL)
+        db.executescript(SCHEMA + AUTH_SQL + PRESENTATION_SCHEMA)
 
 def sanitise(raw):
     if not isinstance(raw, dict):
@@ -306,6 +308,79 @@ def demo_edit(path,user,raw):
         return {"updated":True}
 
 
+
+PRESENTATION_LIMIT = 8 * 1024 * 1024
+PRESENTATION_SCHEMA = """
+CREATE TABLE IF NOT EXISTS presentation_submissions (
+ reference TEXT PRIMARY KEY, created_at TEXT NOT NULL, email TEXT NOT NULL,
+ track TEXT NOT NULL CHECK(track IN ('eposter','talk')),
+ presenter TEXT NOT NULL, affiliation TEXT NOT NULL, title TEXT NOT NULL, abstract TEXT NOT NULL,
+ coauthors TEXT NOT NULL, keywords TEXT NOT NULL,
+ method TEXT NOT NULL CHECK(method IN ('file','link')),
+ filename TEXT, mime_type TEXT, file_content BLOB, material_url TEXT,
+ CHECK ((method='file' AND file_content IS NOT NULL AND material_url IS NULL)
+     OR (method='link' AND file_content IS NULL AND material_url IS NOT NULL))
+);
+CREATE INDEX IF NOT EXISTS presentation_owner ON presentation_submissions(email,created_at);
+"""
+
+def presentation_request(path,user,raw,listing=False):
+    if not user: raise Invalid("signin_required")
+    email=user[0]
+    with closing(db_open(path)) as db, db:
+        if listing:
+            rows=db.execute("""SELECT reference, track, title, created_at FROM presentation_submissions
+                              WHERE email=? ORDER BY created_at DESC LIMIT 50""",(email,)).fetchall()
+            return {"submissions":[dict(row) for row in rows]}
+        if not isinstance(raw,dict) or raw.get("ack") is not True:
+            raise Invalid("invalid_submission")
+        text={}
+        for key,limit in (("presenter",120),("affiliation",180),("title",220),("abstract",2400),("coauthors",400),("keywords",200)):
+            value=raw.get(key,"")
+            if not isinstance(value,str) or len(value)>limit or any(ord(c)<32 and not (key=="abstract" and c in "\r\n\t") for c in value):
+                raise Invalid("invalid_submission")
+            text[key]=value.strip()
+        if not all(text[k] for k in ("presenter","affiliation","title","abstract")):
+            raise Invalid("invalid_submission")
+        track,method=raw.get("track"),raw.get("method")
+        if track not in ("eposter","talk") or method not in ("file","link"):
+            raise Invalid("invalid_submission")
+        filename=mime=content=link=None
+        if method=="link":
+            link=raw.get("material_url")
+            if not isinstance(link,str) or not 1<=len(link)<=2000 or re.search(r"[\s\x00-\x1f\\]",link):
+                raise Invalid("invalid_material")
+            parsed=urlsplit(link)
+            if parsed.scheme!="https" or not parsed.hostname or parsed.username or parsed.password:
+                raise Invalid("invalid_material")
+        else:
+            filename=raw.get("filename");encoded=raw.get("file_data")
+            if (not isinstance(filename,str) or not 1<=len(filename)<=160 or re.search(r"[/\\:\x00-\x1f]",filename)
+                or not isinstance(encoded,str) or len(encoded)>4*((PRESENTATION_LIMIT+2)//3)):
+                raise Invalid("invalid_material")
+            try: content=base64.b64decode(encoded,validate=True)
+            except (ValueError,binascii.Error): raise Invalid("invalid_material") from None
+            if not 32<=len(content)<=PRESENTATION_LIMIT: raise Invalid("invalid_material")
+            ext=Path(filename).suffix.lower()
+            if ext==".pdf" and content.startswith(b"%PDF-") and b"%%EOF" in content[-2048:]:
+                mime="application/pdf"
+            elif ext==".pptx" and track=="talk" and content.startswith(b"PK\x03\x04"):
+                try:
+                    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                        names=archive.namelist()
+                        if len(names)<=2000 and {"[Content_Types].xml","ppt/presentation.xml"} <= set(names) and not any(n.lower().endswith("vbaproject.bin") for n in names):
+                            mime="application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                except (zipfile.BadZipFile,OSError,ValueError): pass
+            if mime is None: raise Invalid("invalid_material")
+        reference=("EP-" if track=="eposter" else "3MT-")+secrets.token_hex(6).upper()
+        stamp=datetime.now(timezone.utc).isoformat()
+        db.execute("""INSERT INTO presentation_submissions
+          (reference,created_at,email,track,presenter,affiliation,title,abstract,coauthors,keywords,method,filename,mime_type,file_content,material_url)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+          (reference,stamp,email,track,*(text[k] for k in ("presenter","affiliation","title","abstract","coauthors","keywords")),method,filename,mime,content,link))
+        return {"reference":reference,"status":"local_received"}
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs):
         super().__init__(*args,directory=str(ROOT),**kwargs)
@@ -355,14 +430,14 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if urlsplit(self.path).path=="/api/health" and self.host_ok():
-            self.json_response(200,{"service":"hih-registration-local","payment_evidence":True,"email_demo":True,"edit_registration":True})
+            self.json_response(200,{"service":"hih-registration-local","payment_evidence":True,"email_demo":True,"edit_registration":True,"presentation_submissions":True})
             return
         super().do_GET()
 
 
     def do_POST(self):
         route=urlsplit(self.path).path
-        if route not in {"/api/registrations", "/api/registration-status", "/api/payment-evidence", "/api/email-demo/request", "/api/email-demo/verify", "/api/email-demo/session", "/api/email-demo/signout", "/api/email-demo/edit"}:
+        if route not in {"/api/registrations", "/api/registration-status", "/api/payment-evidence", "/api/email-demo/request", "/api/email-demo/verify", "/api/email-demo/session", "/api/email-demo/signout", "/api/email-demo/edit", "/api/presentations", "/api/presentations/list"}:
             self.json_response(404,{"error":"not_found"})
             return
         if (not self.host_ok() or self.headers.get("Origin") != "http://"+self.headers.get("Host","") or
@@ -374,7 +449,8 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError:
             n=0
         is_upload=route=="/api/payment-evidence"
-        limit=4 * ((RECEIPT_LIMIT+2)//3) + 4096 if is_upload else 8192
+        limit=(4*((PRESENTATION_LIMIT+2)//3)+18000 if route=="/api/presentations"
+               else 4*((RECEIPT_LIMIT+2)//3)+4096 if is_upload else 8192)
         if not 0<n<=limit:
             self.json_response(413,{"error":"request_too_large"})
             return
@@ -400,6 +476,8 @@ class Handler(SimpleHTTPRequestHandler):
                         db.execute("DELETE FROM email_demo_sessions WHERE digest=?",(token_digest(user[1]),))
                 cookie=DEMO_COOKIE+"=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
                 result={"signed_in":False}
+            elif route in {"/api/presentations","/api/presentations/list"}:
+                result=presentation_request(path,user,raw,listing=route.endswith("/list"))
             elif route=="/api/registrations":
                 if not user:
                     raise Invalid("signin_required")
@@ -417,7 +495,7 @@ class Handler(SimpleHTTPRequestHandler):
         except sqlite3.Error:
             self.json_response(503,{"error":"storage_failed"})
         else:
-            self.json_response(200 if route.startswith("/api/email-demo/") or route=="/api/registration-status" else 201,result,cookie)
+            self.json_response(200 if route.startswith("/api/email-demo/") or route in {"/api/registration-status","/api/presentations/list"} else 201,result,cookie)
 
 
     def log_request(self, code="-", size="-"):

@@ -472,3 +472,24 @@ body.hih-motion-home #faq::after{background-position:left -36px center;opacity:.
 }
 @media(max-width:760px){.hero-image-motion::before{background-position:60% center}}
 @media(prefers-reduced-motion:reduce){.hero-image-motion::before{animation:none;inset:0}}
+
+/* Four distinct routes from the conference homepage. */
+.entry-section{padding:clamp(26px,5vw,60px) 0;background:radial-gradient(ellipse at 100% 0%,#eef4ff,transparent 65%),#f8faff;border-bottom:1px solid #d9e3f2}
+.entry-section .eyebrow{color:#994209;margin-bottom:7px}
+.entry-section h2{margin-bottom:8px}
+.entry-lead{margin-bottom:20px;color:#405a7c}
+.entry-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.entry-card{display:flex;min-width:0;flex-direction:column;align-items:flex-start;padding:17px 16px;position:relative;border:1px solid #cddcf0;border-top:3px solid #b95a24;border-radius:7px;background:#fff;text-decoration:none;box-shadow:0 8px 24px #102c570d;transition:box-shadow .2s,border-color .2s}
+.entry-card:hover,.entry-card:focus-visible{border-color:#b95a24;box-shadow:0 10px 26px #102c5721}
+.entry-card:focus-visible{outline:3px solid #184588;outline-offset:3px}
+.entry-icon{width:39px;height:39px;margin-bottom:10px;display:grid;place-items:center;color:#a74211;background:#fff1e3;border:1px solid #efcba9;border-radius:7px}
+.entry-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.entry-kind{font-size:.68rem;font-weight:800;letter-spacing:.12em;color:#9a4216}
+.entry-card h3{font-size:1.28rem;line-height:1.2;margin:4px 0 3px}
+.entry-date{font-size:.83rem;font-weight:750;color:#435d82}
+.entry-card p{margin:10px 0 14px;color:#405779;font-size:.91rem;line-height:1.47}
+.entry-link{margin-top:auto;font-size:.87rem;font-weight:800;color:#174895}
+.entry-combined{margin:18px 0 0;color:#405779}.entry-combined a{color:#16438b;font-weight:750;text-underline-offset:3px}
+@media(max-width:960px){.entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.entry-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.entry-card{transition:none}}
