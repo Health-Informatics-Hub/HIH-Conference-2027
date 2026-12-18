@@ -4,6 +4,10 @@
  const status=$('#submit-status'), login=$('#submit-login'), auth=$('#submit-auth'), workspace=$('#submit-workspace');
  const tokenButton=$('#submit-token'), account=$('#submit-account');
  let token=null, loadedUser=null, busy=false;
+ const profileFields=['presenter','affiliation','category','job_title','phone','country'];
+ function fillProfile(profile){
+   for(const key of profileFields)if(!f[key].value && profile?.[key])f[key].value=profile[key];
+ }
  const human={signin_required:'Sign in again before submitting.',invalid_submission:'Check the required details and file or link.',invalid_material:'Use a valid PDF, or a PPTX for 3-Minute Talk, up to 8 MB. Links must use HTTPS.',request_too_large:'The file exceeds the 8 MB preview limit.',invalid_email:'Use a sample email ending in .invalid.',storage_failed:'Local storage is unavailable. Try again.',offline:'The local preview server is not ready. Please reopen it with start-preview.cmd.'};
  const report=(s,bad=false)=>{status.textContent=s;status.dataset.error=bad?'1':'0';};
  const reportError=e=>report(human[e.message]||'Could not complete that step. Check the details and try again.',true);
@@ -40,7 +44,11 @@
    const u=await api('/api/email-demo/session');
    loadedUser=u.signed_in?u.email:null;
    auth.hidden=!!loadedUser;workspace.hidden=!loadedUser;account.textContent=loadedUser||'';
-   if(loadedUser) historyRows((await api('/api/presentations/list')).submissions);
+   if(loadedUser){
+     const info=await api('/api/presentations/list');
+     fillProfile(info.profile);
+     historyRows(info.submissions);
+   }
    else historyRows([]);
  }
  login.addEventListener('submit',async e=>{
@@ -51,7 +59,7 @@
  });
  tokenButton.addEventListener('click',async ()=>{
    if(!token||busy)return;busy=true;tokenButton.disabled=true;
-   try{await api('/api/email-demo/verify',{token});token=null;tokenButton.hidden=true;await refresh();f.track.focus();}
+   try{await api('/api/email-demo/verify',{token});token=null;tokenButton.hidden=true;await refresh();(profileFields.map(key=>f[key]).find(field=>field.required&&!field.value)||f.track).focus();}
    catch(err){reportError(err);}finally{busy=false;tokenButton.disabled=false;}
  });
  $('#submit-signout').addEventListener('click',async ()=>{
@@ -75,7 +83,7 @@
        });
      }
      const out=await api('/api/presentations',data);
-     const track=f.track.value;form.reset();f.track.value=track;sync();
+     const track=f.track.value;form.reset();f.track.value=track;fillProfile(data);sync();
      report('Saved locally. Your demo submission reference is '+out.reference+'.');
      try{historyRows((await api('/api/presentations/list')).submissions);}catch{}
    }catch(err){reportError(err);}

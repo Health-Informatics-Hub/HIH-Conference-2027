@@ -53,8 +53,9 @@ QUERY = {
         LEFT JOIN admin_attendee_review s ON s.reference=r.id""",
     "entries": """
         SELECT r.reference,r.created_at,r.presenter AS name,r.email,r.affiliation,
-               r.track,r.title,r.method,s.updated_at,COALESCE(s.state,'pending_review') AS state
-        FROM presentation_submissions r LEFT JOIN admin_entry_review s ON s.reference=r.reference""",
+               r.track,r.title,r.method,d.category,d.country,s.updated_at,COALESCE(s.state,'pending_review') AS state
+        FROM presentation_submissions r LEFT JOIN admin_entry_review s ON s.reference=r.reference
+        LEFT JOIN presentation_applicant_details d ON d.reference=r.reference""",
 }
 
 class AdminError(ValueError):
@@ -174,7 +175,9 @@ def dispatch(db,headers,action,raw):
         table=TABLES[kind]
         current=db.execute(f"SELECT note,updated_at FROM {table} WHERE reference=?",(ref,)).fetchone()
         if kind=="entries":
-            extra=db.execute("SELECT abstract,coauthors,keywords,filename,material_url FROM presentation_submissions WHERE reference=?",(ref,)).fetchone()
+            extra=db.execute("""SELECT p.abstract,p.coauthors,p.keywords,p.filename,p.material_url,d.phone,d.job_title
+                FROM presentation_submissions p LEFT JOIN presentation_applicant_details d ON d.reference=p.reference
+                WHERE p.reference=?""",(ref,)).fetchone()
         else:
             extra=db.execute("SELECT phone,badge_name,job_title,country,receipt_requested FROM registrations WHERE id=?",(ref,)).fetchone()
         audit=db.execute("SELECT state,note,changed_at FROM admin_audit WHERE kind=? AND reference=? AND state NOT IN ('downloaded') ORDER BY event_id DESC LIMIT 20",(kind,ref))

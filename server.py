@@ -324,6 +324,11 @@ CREATE TABLE IF NOT EXISTS presentation_submissions (
      OR (method='link' AND file_content IS NULL AND material_url IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS presentation_owner ON presentation_submissions(email,created_at);
+CREATE TABLE IF NOT EXISTS presentation_applicant_details (
+ reference TEXT PRIMARY KEY REFERENCES presentation_submissions(reference) ON DELETE CASCADE,
+ category TEXT NOT NULL CHECK(category IN ('government','private','student')),
+ phone TEXT NOT NULL, country TEXT NOT NULL, job_title TEXT
+);
 """
 
 def presentation_request(path,user,raw,listing=False):
@@ -333,7 +338,13 @@ def presentation_request(path,user,raw,listing=False):
         if listing:
             rows=db.execute("""SELECT reference, track, title, created_at FROM presentation_submissions
                               WHERE email=? ORDER BY created_at DESC LIMIT 50""",(email,)).fetchall()
-            return {"submissions":[dict(row) for row in rows]}
+            profile=db.execute("""SELECT p.presenter,p.affiliation,d.category,d.phone,d.country,d.job_title
+                FROM presentation_submissions p JOIN presentation_applicant_details d ON d.reference=p.reference
+                WHERE p.email=? ORDER BY p.created_at DESC,p.reference DESC LIMIT 1""",(email,)).fetchone()
+            if not profile:
+                profile=db.execute("""SELECT first_name||' '||last_name AS presenter,affiliation,category,phone,country,job_title
+                    FROM registrations WHERE email=?""",(email,)).fetchone()
+            return {"submissions":[dict(row) for row in rows],"profile":dict(profile) if profile else {}}
         if not isinstance(raw,dict) or raw.get("ack") is not True:
             raise Invalid("invalid_submission")
         text={}
@@ -343,6 +354,17 @@ def presentation_request(path,user,raw,listing=False):
                 raise Invalid("invalid_submission")
             text[key]=value.strip()
         if not all(text[k] for k in ("presenter","affiliation","title","abstract")):
+            raise Invalid("invalid_submission")
+        category=raw.get("category")
+        if not isinstance(category,str) or category not in RATES["both"]:
+            raise Invalid("invalid_submission")
+        details={}
+        for key in ("phone","country","job_title"):
+            value=raw.get(key,"")
+            if not isinstance(value,str) or len(value)>FIELDS[key] or any(ord(c)<32 for c in value):
+                raise Invalid("invalid_submission")
+            details[key]=value.strip() or None
+        if not details["phone"] or not details["country"]:
             raise Invalid("invalid_submission")
         track,method=raw.get("track"),raw.get("method")
         if track not in ("eposter","talk") or method not in ("file","link"):
@@ -380,6 +402,8 @@ def presentation_request(path,user,raw,listing=False):
           (reference,created_at,email,track,presenter,affiliation,title,abstract,coauthors,keywords,method,filename,mime_type,file_content,material_url)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
           (reference,stamp,email,track,*(text[k] for k in ("presenter","affiliation","title","abstract","coauthors","keywords")),method,filename,mime,content,link))
+        db.execute("""INSERT INTO presentation_applicant_details(reference,category,phone,country,job_title)
+            VALUES (?,?,?,?,?)""",(reference,category,details["phone"],details["country"],details["job_title"]))
         return {"reference":reference,"status":"local_received"}
 
 

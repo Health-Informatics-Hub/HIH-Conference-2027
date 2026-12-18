@@ -99,11 +99,28 @@ class AdminFlow(unittest.TestCase):
                     self.assertEqual(row["name"],"'=Synthetic Applicant")
                     self.assertNotIn("NEVER_EXPORTED",text)
 
-                    entry=post("/api/presentations",{"track":"talk","method":"link","ack":True,"title":"Synthetic talk",
+                    profile=post("/api/presentations/list",{},attendee)[0]["profile"]
+                    self.assertEqual(profile["country"],"Thailand")
+                    self.assertEqual(profile["category"],"student")
+                    entry_data={"track":"talk","method":"link","ack":True,"title":"Synthetic talk",
                         "abstract":"Sample","presenter":"Synthetic Presenter","affiliation":"Example",
-                        "material_url":"https://example.invalid/talk"},attendee,201)[0]
+                        "material_url":"https://example.invalid/talk"}
+                    post("/api/presentations",entry_data,attendee,400)
+                    fields={"category":"government","phone":"+660000000","country":"Example country","job_title":"Analyst"}
+                    post("/api/presentations",entry_data|fields|{"country":" "},attendee,400)
+                    entry=post("/api/presentations",entry_data|fields,attendee,201)[0]
+                    poster=post("/api/presentations",entry_data|fields|{"track":"eposter","title":"Synthetic poster"},attendee,201)[0]
+                    self.assertTrue(poster["reference"].startswith("EP-"))
+                    profile=post("/api/presentations/list",{},attendee)[0]["profile"]
+                    self.assertEqual(profile["job_title"],"Analyst")
+                    other=post("/api/email-demo/request",{"email":"another@example.invalid"})[0]
+                    other_cookie=post("/api/email-demo/verify",{"token":other["demo_token"]})[1]["Set-Cookie"].split(";")[0]
+                    self.assertEqual(post("/api/presentations/list",{},other_cookie)[0],{"submissions":[],"profile":{}})
                     p={"kind":"entries","reference":entry["reference"]}
-                    self.assertEqual(post("/api/admin/detail",p,adm)[0]["record"]["track"],"talk")
+                    detail=post("/api/admin/detail",p,adm)[0]["record"]
+                    self.assertEqual(detail["track"],"talk")
+                    self.assertEqual(detail["phone"],fields["phone"])
+                    self.assertEqual(detail["category"],fields["category"])
                     post("/api/admin/review",p|{"state":"shortlisted","version":None},adm)
                     self.assertEqual(post("/api/admin/queue",{"kind":"entries","state":"shortlisted"},adm)[0]["total"],1)
                     post("/api/admin/logout",{},adm)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Competition entry | HIH 2027</title>
-<link rel="icon" href="assets/hih-logo.png" type="image/png"><link rel="stylesheet" href="styles.css?v=motion30"><link rel="stylesheet" href="submission.css?v=competition37"><script defer src="submission.js"></script>
+<link rel="icon" href="assets/hih-logo.png" type="image/png"><link rel="stylesheet" href="styles.css?v=motion30"><link rel="stylesheet" href="submission.css?v=profile42"><script defer src="submission.js?v=profile42"></script>
 <link rel="stylesheet" href="hih-cards.css?v=gold41"></head>
 <body class="submission-page">
 <a class="skip" href="#main">Skip to content</a>
@@ -19,9 +19,19 @@
 <section class="submission-card" id="submit-workspace" hidden>
 <div class="submission-account"><span id="submit-account"></span><button class="button secondary" id="submit-signout" type="button">Sign out</button></div>
 <form id="present-form">
+<fieldset class="presenter-profile">
+<legend>Presenter information</legend>
+<p class="submission-note">Required for both competition tracks. You can update any pre-filled details before saving. Your signed-in email will be used for this entry.</p>
+<div class="submission-grid">
+<label>Presenter's full name<input name="presenter" maxlength="120" autocomplete="name" required></label>
+<label>Organisation or university<input name="affiliation" maxlength="180" autocomplete="organization" required></label>
+<label>Applicant category<select name="category" required><option value="">Select a category</option><option value="government">Government</option><option value="private">General public / private sector</option><option value="student">Student</option></select></label>
+<label>Job title or programme of study (optional)<input name="job_title" maxlength="100" autocomplete="organization-title"></label>
+<label>Phone number<input name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="+66 …" required></label>
+<label>Country<input name="country" maxlength="80" autocomplete="country-name" required></label>
+</div></fieldset>
 <h2 id="submit-track-title">Competition entry details</h2>
 <label>Competition track<select name="track" required><option value="">Select a track</option><option value="eposter">E-poster</option><option value="talk">3-Minute Talk</option></select></label>
-<div class="submission-grid"><label>Presenter's full name<input name="presenter" maxlength="120" autocomplete="name" required></label><label>Organisation or university<input name="affiliation" maxlength="180" autocomplete="organization" required></label></div>
 <label>Presentation title<input name="title" maxlength="220" required></label>
 <label>Abstract or project summary<textarea name="abstract" rows="5" maxlength="2400" required></textarea></label>
 <div class="submission-grid"><label>Co-authors (optional)<input name="coauthors" maxlength="400"></label><label>Keywords (optional)<input name="keywords" maxlength="200"></label></div>

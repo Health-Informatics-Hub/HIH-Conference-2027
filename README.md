@@ -43,7 +43,7 @@ Confirm portrait reuse permissions before public deployment.
 
 ### Presentation submissions (local preview)
 
-Open submit.html through the loopback server. It reuses demo email sign-in but saves separately from attendee registration. Use E-poster (PDF) or 3-Minute Talk (PDF/PPTX), or an HTTPS view link; max 8 MiB. Only use sample data. Uploads are stored privately in SQLite outside the web folder. An EP-/3MT- reference acknowledges local receipt, not acceptance. No mail, public access or payment is enabled. Local administrators can record an internal decision. Confirm formats, deadline, file scanning, reviewer permissions and retention before any live call.
+Open submit.html through the loopback server. Both competition tracks require name, organisation, category, phone and country; job title or programme is optional. The signed-in email is used automatically. Prior details from the same demo account can pre-fill the form, and can be changed without modifying attendee registration. Competition submissions are stored separately. Use E-poster (PDF) or 3-Minute Talk (PDF/PPTX), or an HTTPS view link; max 8 MiB. Only use sample data. Uploads are stored privately in SQLite outside the web folder. An EP-/3MT- reference acknowledges local receipt, not acceptance. No mail, public access or payment is enabled. Local administrators can record an internal decision. Confirm formats, deadline, file scanning, reviewer permissions and retention before any live call.
 
 
 ## Local operations console

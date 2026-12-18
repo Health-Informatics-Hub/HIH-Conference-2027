@@ -32,3 +32,5 @@
 .submission-aside a{background:#fff;border:1px solid #cddcf0;border-top:3px solid #b95a24;border-radius:7px;box-shadow:0 8px 24px #102c570d}
 .submission-aside a:hover,.submission-aside a:focus-visible{border-color:#b95a24;background:#fff4ea}
 .submission-aside a:focus-visible{outline:2px solid #16438b;outline-offset:2px}
+
+.presenter-profile .submission-note{margin:0;color:#465a78;font-size:.93rem}.presenter-profile legend{color:#173868}
