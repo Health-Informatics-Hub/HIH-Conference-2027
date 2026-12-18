@@ -1,0 +1,62 @@
+dialog.application-dialog{width:min(780px,calc(100% - 24px))}.application-dialog .dialog-body{padding:clamp(18px,4vw,34px)}.application-fields{margin:20px 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px}.application-fields legend{color:#153b8a;font-weight:850;padding:0 7px}.application-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.application-fields label{display:block;min-width:0}.application-fields input:not([type=checkbox]),.application-fields textarea,.application-fields select{display:block;width:100%;border:1px solid #a5badc;border-radius:8px;padding:9px;color:var(--ink);font:inherit;margin:4px 0 5px;background:#fff}.application-fields textarea{resize:vertical}.application-fields .application-tick{display:flex;align-items:flex-start;gap:9px;margin:10px 0}.application-tick input{flex:none;width:18px;height:18px;accent-color:var(--blue);margin-top:4px}.application-error{color:#a01a24;font-weight:750}.registration-code{font-size:1.35rem;color:var(--blue);font-weight:850}.application-fields p{margin:10px 0}@media(max-width:540px){.application-grid{grid-template-columns:1fr}}
+.wizard-cta{display:flex;justify-content:flex-end;margin-top:16px}.wizard-cta .button{min-width:140px}.wizard-cta .button:disabled{background:#657da6;cursor:not-allowed}.wizard-docs{padding:16px 0 0}.wizard-docs section{margin-top:18px}.wizard-details{padding:35px 0 70px}.wizard-form-card{max-width:850px;margin:auto;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,35px);background:#fff}.wizard-back{margin-bottom:20px;white-space:normal}.field-help-wrap{position:relative;min-width:0;padding-right:35px}.field-help-button{border:1px solid #a4bcdf;color:#14429a;background:#f0f5ff;border-radius:50%;width:30px;height:30px;font-weight:850;line-height:1;padding:0;margin-left:8px;vertical-align:middle}.field-help-wrap>.field-help-button{position:absolute;top:0;right:0;margin:0}.field-help-button:hover,.field-help-button[aria-expanded=true]{background:#1047b1;color:white}.field-help-text{display:block;font-size:.91rem;margin:6px 0 10px;padding:8px 10px;border-radius:7px;background:#edf4ff;color:#253b65;line-height:1.5}.field-help-wrap .application-tick{padding-right:4px}.field-help-wrap .pass-category{width:min(100%,400px)}.registration-page .guide-cover{padding:44px 0}
+
+/* Full-width details workspace and a focused, keyboard-friendly help dialog. */
+.registration-page #application-step{width:min(100% - clamp(24px,5vw,96px),1680px);padding:clamp(14px,3vw,38px) 0 46px}
+.registration-page #application-step .wizard-form-card{max-width:none;padding:clamp(16px,3vw,42px);box-shadow:0 10px 34px #152e5f0d}
+#application-step .application-fields{padding:clamp(12px,1.6vw,24px);background:#fbfdff}
+#application-step .application-grid{gap:14px clamp(16px,2.3vw,34px)}
+#application-step .field-help-wrap{padding-right:0}
+#application-step .field-help-wrap>.field-help-button{right:0}
+#application-step .field-help-wrap>label>span[data-locale]{padding-inline-end:35px;display:inline-block}
+#application-step .field-help-wrap>label>span[hidden]{display:none!important}
+#application-step .field-help-wrap>.application-tick{padding-inline-end:36px}
+#application-step .application-fields input:not([type=checkbox]),#application-step .application-fields select{min-height:44px}
+#application-step .pass-review{grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 26px;gap:10px}
+#application-step .pass-review div{display:block;border:1px solid #d7e4f8;background:#f2f7ff;border-radius:11px;padding:12px 14px}
+#application-step .pass-review dd{text-align:left;color:#133367;overflow-wrap:anywhere}
+.field-help-text[hidden]{display:none!important}
+#field-guide{width:min(480px,calc(100% - 28px));padding:0;border:1px solid #bed3f8;border-top:4px solid #2053ae;border-radius:18px;box-shadow:0 24px 70px #071b4866}
+#field-guide::backdrop{background:#081b48a0}
+.field-guide-content{padding:24px;display:grid;gap:12px}
+#field-guide-title{margin:0;color:#133669;font-size:1.35rem;line-height:1.25}
+#field-guide-text{margin:0;color:#213c66;padding:12px 14px;background:#edf4ff;border-radius:9px;overflow-wrap:anywhere}
+#field-guide-close{justify-self:end;min-width:90px}
+@media(max-width:800px){#application-step .pass-review{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){#application-step .pass-review div{padding:8px}}
+
+
+.payment-card label{display:block;font-weight:780;overflow-wrap:anywhere}
+.payment-card input:not([type=checkbox]){display:block;min-width:0;width:100%;margin:6px 0 12px;padding:9px 10px;border:1px solid #a5badc;border-radius:8px;background:white;color:var(--ink);font:inherit}
+.registration-page .payment-card{max-width:1040px}
+.payment-alert,.resume-box{background:#eef5ff;border:1px solid #cdddf7;border-radius:12px;padding:14px 16px;margin:0 0 18px;color:#173b73}
+.payment-meta{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin:20px 0}
+.payment-meta div{background:#f3f7fe;border:1px solid #d7e4f8;border-radius:10px;padding:10px 12px}
+.payment-meta dt{color:#435977;font-size:.91rem}
+.payment-meta dd{margin:0;font-weight:850;overflow-wrap:anywhere}
+#pay-status{color:#144c9a}
+.resume-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.payment-card .resume-controls input{flex:1 1 220px;margin:0}
+.resume-controls .button{white-space:normal}
+#copied-resume{margin:8px 0 0}
+#copied-resume:empty{display:none}
+.resume-entry{margin:14px 0 0;white-space:normal}
+.evidence-form .application-tick{display:flex;align-items:flex-start;gap:8px;margin:10px 0 14px}
+#exit-payment{white-space:normal}
+@media(max-width:810px){.payment-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep the help control next to each question instead of the far side of the column. */
+.registration-page .field-help-inline,
+.registration-page #application-step .field-help-inline{padding-inline-end:0}
+.field-help-row{display:flex;align-items:center;gap:7px;justify-content:flex-start;margin:0 0 3px;min-height:30px}
+.field-help-row>label{min-width:0;width:auto;margin:0}
+.field-help-row>.field-help-button{flex:0 0 30px;margin:0}
+.field-help-inline>.pass-category + select,.field-help-inline #pass-category{width:min(100%,400px)}
+#application-step .field-help-row>.application-tick{padding:0;margin:6px 0}
+.field-help-inline .field-help-row label [data-locale][hidden]{display:none!important}
+
+.email-auth-card{max-width:690px}
+.email-auth-card h1{font-size:clamp(1.8rem,5vw,3rem);line-height:1.15}
+.email-auth-card .application-fields{background:#f9fbff}
+.email-account{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;margin-top:10px;color:#24436d;overflow-wrap:anywhere}
+.email-account[hidden],#email-entry[hidden]{display:none!important}

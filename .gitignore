@@ -1,0 +1,26 @@
+
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*.csv
+*.zip
+*.log
+uploads/
+receipts/
+exports/
+local-data/
+# A separate centre prototype is retained locally; only the public-info page is shared.
+hih-center/*
+!hih-center/overview.html
+assets/speakers/kisti-project-source.png

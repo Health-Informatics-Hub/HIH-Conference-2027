@@ -1,0 +1,16 @@
+HIH 2027 | Sample abstract outline
+Illustrative only. This is not an official HIH template.
+
+Presentation type: [E-poster / 3-Minute Project Talk; if announced]
+Title: [A concise title]
+Authors and affiliations: [Name, institution]
+Objective: [Research question or project goal]
+Methods: [Study design, data or planned approach]
+Results or expected results:
+[State only results actually obtained; label expected results clearly.]
+Conclusion: [Main takeaway or expected contribution]
+Keywords: [Add relevant keywords]
+Corresponding author email: [Institutional email, if required]
+
+Check eligibility, word count, file format and deadlines in the official call before submitting.
+Do not attach patient-identifiable information.

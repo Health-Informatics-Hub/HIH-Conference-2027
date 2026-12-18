@@ -1,0 +1,462 @@
+#!/usr/bin/env python3
+"""HIH 2027 local registration prototype. Run on loopback only."""
+import argparse
+import base64
+import binascii
+import hashlib
+import csv
+import json
+import os
+from contextlib import closing
+from datetime import datetime, timezone
+from http import HTTPStatus
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path, PurePosixPath
+import re
+import secrets
+import sqlite3
+import time
+from http.cookies import CookieError, SimpleCookie
+from urllib.parse import urlsplit, unquote
+
+ROOT = Path(__file__).resolve().parent
+DATA = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "HIHConference2027"
+DB = DATA / "registrations.sqlite3"
+RATES = {
+    "workshop": {"government":5000, "private":6500, "student":4000},
+    "conference": {"government":4500, "private":4500, "student":3000},
+    "both": {"government":9000, "private":10000, "student":6000},
+}
+NOTICE = "local-preview-v2"
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS registrations (
+ id TEXT PRIMARY KEY, created_at TEXT NOT NULL,
+ first_name TEXT NOT NULL, last_name TEXT NOT NULL, badge_name TEXT,
+ email TEXT NOT NULL UNIQUE, phone TEXT, affiliation TEXT NOT NULL, job_title TEXT,
+ country TEXT, locale TEXT NOT NULL CHECK (locale IN ('th','en')),
+ category TEXT NOT NULL CHECK (category IN ('government','private','student')),
+ pass_type TEXT NOT NULL CHECK (pass_type IN ('workshop','conference','both')),
+ fee_draft INTEGER NOT NULL CHECK (fee_draft >= 0),
+ participation TEXT NOT NULL CHECK (participation IN ('attendee','presenter')),
+ abstract_reference TEXT, workshop_level TEXT,
+ receipt_requested INTEGER NOT NULL CHECK (receipt_requested IN (0,1)),
+ notice_version TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'local_unpaid' CHECK (status = 'local_unpaid')
+);
+CREATE TABLE IF NOT EXISTS event_support (
+ registration_id TEXT PRIMARY KEY REFERENCES registrations(id) ON DELETE CASCADE,
+ meal_preference TEXT, allergen TEXT, dietary_other TEXT, access_support TEXT,
+ sensitive_consent_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS resume_access (
+ registration_id TEXT PRIMARY KEY REFERENCES registrations(id) ON DELETE CASCADE,
+ token_digest TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS payment_evidence (
+ registration_id TEXT PRIMARY KEY REFERENCES registrations(id) ON DELETE CASCADE,
+ received_at TEXT NOT NULL, transfer_bangkok TEXT NOT NULL,
+ mime_type TEXT NOT NULL, file_content BLOB NOT NULL
+);
+
+"""
+PUBLIC = {"index.html","register.html","styles.css","registration.css","application.css",
+          "app.js","program.js","i18n.js","packages.js","abstract-example.txt"}
+ASSETS = {".html",".css",".js",".png",".jpg",".jpeg",".webp",".svg",".woff2",".mp4",".ico",".txt"}
+FIELDS = {"first_name":90,"last_name":90,"badge_name":100,"email":160,"phone":40,
+          "affiliation":180,"job_title":100,"country":80,"abstract_reference":40,
+          "allergen":240,"dietary_other":160,"access_support":260}
+ENUM = {"locale":{"th","en"},"participation":{"attendee","presenter"},
+        "workshop_level":{"beginner","intermediate","advanced"},
+        "meal_preference":{"standard","vegetarian","vegan","halal","other"}}
+class Invalid(ValueError):
+    pass
+
+def db_open(path):
+    db = sqlite3.connect(path, timeout=5)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys=ON")
+    return db
+
+def init(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with closing(db_open(path)) as db:
+        db.executescript(SCHEMA + AUTH_SQL)
+
+def sanitise(raw):
+    if not isinstance(raw, dict):
+        raise Invalid("bad_request")
+    clean = {}
+    for name, limit in FIELDS.items():
+        value = raw.get(name, "")
+        if not isinstance(value, str) or len(value) > limit or any(ord(c)<32 and not (name in {'allergen','dietary_other','access_support'} and c in '\r\n') for c in value):
+            raise Invalid("invalid_fields")
+        clean[name] = value.strip() or None
+    if any(not clean[k] for k in ("first_name","last_name","affiliation","email","phone","country")):
+        raise Invalid("required_fields")
+    email = clean["email"]
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        raise Invalid("invalid_email")
+    clean["email"] = email.casefold()
+    for name, values in ENUM.items():
+        v = raw.get(name) or None
+        if v is not None and (not isinstance(v,str) or v not in values):
+            raise Invalid("invalid_fields")
+        clean[name] = v
+    for name, allowed in (("pass_type",RATES),("category",RATES["both"])):
+        v = raw.get(name)
+        if not isinstance(v,str) or v not in allowed:
+            raise Invalid("invalid_pass")
+        clean[name] = v
+    if raw.get("notice_ack") is not True or not clean["locale"] or not clean["participation"]:
+        raise Invalid("required_fields")
+    if clean["pass_type"] == "workshop" and clean["participation"] == "presenter":
+        raise Invalid("invalid_pass")
+    if clean["participation"] != "presenter":
+        clean["abstract_reference"] = None
+    if clean["pass_type"] == "conference":
+        clean["workshop_level"] = None
+    if clean["meal_preference"] != "other":
+        clean["dietary_other"] = None
+    support = any(clean[k] for k in ("allergen","access_support"))
+    if support and raw.get("sensitive_consent") is not True:
+        raise Invalid("support_consent_required")
+    clean["receipt_requested"] = int(raw.get("receipt_requested") is True)
+    clean["fee_draft"] = RATES[clean["pass_type"]][clean["category"]]
+    clean["notice_version"] = NOTICE
+    return clean, support
+
+def create(reg_path, raw):
+    clean, support = sanitise(raw)
+    ref = "HIH-" + secrets.token_hex(6).upper()
+    secret = secrets.token_urlsafe(32)
+    stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    keys = ("first_name","last_name","badge_name","email","phone","affiliation","job_title",
+            "country","locale","category","pass_type","fee_draft","participation",
+            "abstract_reference","workshop_level","receipt_requested","notice_version")
+    with closing(db_open(reg_path)) as db, db:
+        db.execute("INSERT INTO registrations(id,created_at,"+",".join(keys)+") VALUES ("+
+                   ",".join("?" for _ in range(len(keys)+2))+")",
+                   (ref,stamp,*(clean[k] for k in keys)))
+        db.execute("INSERT INTO resume_access VALUES (?,?)",(ref,token_digest(secret)))
+        logistics = tuple(clean[k] for k in ("meal_preference","allergen","dietary_other","access_support"))
+        if any(logistics):
+            db.execute("INSERT INTO event_support VALUES (?,?,?,?,?,?)",
+                       (ref,*logistics,stamp if support else None))
+    return {"reference":ref,"resume_key":secret,"status":"awaiting_payment","pass_type":clean["pass_type"],"fee_draft":clean["fee_draft"]}
+
+
+RECEIPT_LIMIT = 5 * 1024 * 1024
+
+def token_digest(token):
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+def payment_request(path, raw, upload=False, authed_email=None):
+    if not isinstance(raw, dict):
+        raise Invalid("bad_request")
+    ref, token = raw.get("reference"), raw.get("resume_key")
+    scoped = bool(authed_email and not token)
+    if not isinstance(ref, str) or not re.fullmatch(r"HIH-[A-F0-9]{12}", ref) or (not scoped and (not isinstance(token,str) or not TOKEN_SHAPE.fullmatch(token))):
+        raise Invalid("invalid_resume")
+    with closing(db_open(path)) as db, db:
+        row = db.execute("""SELECT r.email, r.pass_type, r.fee_draft, a.token_digest, p.received_at
+          FROM registrations r JOIN resume_access a ON a.registration_id=r.id
+          LEFT JOIN payment_evidence p ON p.registration_id=r.id WHERE r.id=?""", (ref,)).fetchone()
+        expected = row["token_digest"] if row else "0"*64
+        allowed = bool(row and row["email"]==authed_email) if scoped else secrets.compare_digest(expected,token_digest(token))
+        if not allowed or not row:
+            raise Invalid("invalid_resume")
+        stamp = row["received_at"]
+        if upload:
+            if stamp:
+                raise Invalid("evidence_exists")
+            encoded = raw.get("attachment")
+            if not isinstance(encoded, str) or len(encoded) > 4 * ((RECEIPT_LIMIT + 2) // 3):
+                raise Invalid("invalid_evidence")
+            try:
+                file = base64.b64decode(encoded, validate=True)
+            except (ValueError, binascii.Error):
+                raise Invalid("invalid_evidence") from None
+            mime = ("application/pdf" if re.match(rb"%PDF-\d\.\d",file) else
+                    "image/png" if file.startswith(b"\x89PNG\r\n\x1a\n") and file[12:16]==b"IHDR" else
+                    "image/jpeg" if file.startswith(b"\xff\xd8\xff") and file.endswith(b"\xff\xd9") else "")
+            if not mime or len(file) < 24 or len(file) > RECEIPT_LIMIT:
+                raise Invalid("invalid_evidence")
+            transfer = raw.get("transferred_at")
+            if not isinstance(transfer, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}", transfer):
+                raise Invalid("invalid_transfer_time")
+            try:
+                datetime.fromisoformat(transfer)
+            except ValueError:
+                raise Invalid("invalid_transfer_time") from None
+            if raw.get("sample_ack") is not True:
+                raise Invalid("required_fields")
+            stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            changed = db.execute("""INSERT INTO payment_evidence
+              (registration_id,received_at,transfer_bangkok,mime_type,file_content)
+              VALUES (?,?,?,?,?) ON CONFLICT(registration_id) DO NOTHING""",
+              (ref, stamp, transfer, mime, file)).rowcount
+            if not changed:
+                raise Invalid("evidence_exists")
+        return {"reference":ref, "pass_type":row["pass_type"], "fee_draft":row["fee_draft"],
+                "status":"pending_review" if stamp else "awaiting_payment",
+                "received_at":stamp}
+
+
+
+AUTH_SQL = """
+CREATE TABLE IF NOT EXISTS email_demo_tokens (
+ digest TEXT PRIMARY KEY, email TEXT NOT NULL, expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS email_demo_sessions (
+ digest TEXT PRIMARY KEY, email TEXT NOT NULL, expires_at INTEGER NOT NULL
+);
+"""
+TOKEN_SHAPE = re.compile(r"[A-Za-z0-9_-]{43}")
+DEMO_COOKIE = "hih_demo_session"
+DEMO_EMAIL = re.compile(r"[a-z0-9._%+\-]{1,90}@[a-z0-9.\-]{1,60}\.invalid")
+
+def demo_session(path, cookie_header):
+    cookies=SimpleCookie()
+    try:
+        cookies.load(cookie_header)
+    except CookieError:
+        return None
+    found=cookies.get(DEMO_COOKIE)
+    if not found or not TOKEN_SHAPE.fullmatch(found.value):
+        return None
+    with closing(db_open(path)) as db:
+        row=db.execute("SELECT email FROM email_demo_sessions WHERE digest=? AND expires_at>?",
+                       (token_digest(found.value),int(time.time()))).fetchone()
+    return (row["email"],found.value) if row else None
+
+def demo_start(path, raw):
+    email=raw.get("email","") if isinstance(raw,dict) else ""
+    email=email.strip().lower() if isinstance(email,str) else ""
+    if not DEMO_EMAIL.fullmatch(email):
+        raise Invalid("demo_email_only")
+    now=int(time.time())
+    secret=secrets.token_urlsafe(32)
+    with closing(db_open(path)) as db, db:
+        db.execute("DELETE FROM email_demo_tokens WHERE expires_at<=? OR email=?",(now,email))
+        db.execute("DELETE FROM email_demo_sessions WHERE expires_at<=?",(now,))
+        db.execute("INSERT INTO email_demo_tokens VALUES (?,?,?)",(token_digest(secret),email,now+600))
+    return {"demo_token":secret}
+
+def demo_verify(path, raw):
+    token=raw.get("token") if isinstance(raw,dict) else None
+    if not isinstance(token,str) or not TOKEN_SHAPE.fullmatch(token):
+        raise Invalid("invalid_signin")
+    now=int(time.time())
+    with closing(db_open(path)) as db, db:
+        row=db.execute("DELETE FROM email_demo_tokens WHERE digest=? AND expires_at>? RETURNING email",
+                       (token_digest(token),now)).fetchone()
+        if not row:
+            raise Invalid("invalid_signin")
+        session=secrets.token_urlsafe(32)
+        db.execute("INSERT INTO email_demo_sessions VALUES (?,?,?)",(token_digest(session),row["email"],now+3600))
+    return session
+
+def demo_account(path, user):
+    if not user:
+        return {"signed_in":False}
+    with closing(db_open(path)) as db:
+        row=db.execute("""SELECT r.id, r.pass_type, r.fee_draft, p.received_at
+          FROM registrations r LEFT JOIN payment_evidence p ON p.registration_id=r.id WHERE r.email=?""",(user[0],)).fetchone()
+    reg=dict(reference=row["id"], pass_type=row["pass_type"],fee_draft=row["fee_draft"],
+             status="pending_review" if row["received_at"] else "awaiting_payment") if row else None
+    return {"signed_in":True,"email":user[0],"registration":reg}
+
+
+
+EDITABLE=("first_name","last_name","badge_name","phone","country","affiliation","job_title")
+REQUIRED_EDITS={"first_name","last_name","phone","country","affiliation"}
+
+def demo_edit(path,user,raw):
+    if not user:
+        raise Invalid("signin_required")
+    incoming=raw.get("fields") if isinstance(raw,dict) else None
+    if incoming is not None and not isinstance(incoming,dict):
+        raise Invalid("invalid_fields")
+    with closing(db_open(path)) as db, db:
+        if incoming is not None:
+            db.execute("BEGIN IMMEDIATE")
+        row=db.execute("""SELECT r.id, r.first_name,r.last_name,r.badge_name,r.phone,
+           r.country,r.affiliation,r.job_title,p.registration_id AS has_receipt
+           FROM registrations r LEFT JOIN payment_evidence p ON p.registration_id=r.id
+           WHERE r.email=?""",(user[0],)).fetchone()
+        if not row:
+            raise Invalid("invalid_resume")
+        if row["has_receipt"]:
+            raise Invalid("edit_locked")
+        if incoming is None:
+            return {"fields":{k:row[k] or "" for k in EDITABLE}}
+        out={}
+        for k in EDITABLE:
+            raw_value=incoming.get(k,"")
+            if not isinstance(raw_value,str) or len(raw_value)>FIELDS[k] or any(ord(ch)<32 for ch in raw_value):
+                raise Invalid("invalid_fields")
+            value=raw_value.strip()
+            if not value and k in REQUIRED_EDITS:
+                raise Invalid("required_fields")
+            out[k]=value or None
+        db.execute("""UPDATE registrations SET first_name=?,last_name=?,badge_name=?,phone=?,
+                 country=?,affiliation=?,job_title=? WHERE id=? AND email=?""",
+                   (*(out[k] for k in EDITABLE),row["id"],user[0]))
+        return {"updated":True}
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,directory=str(ROOT),**kwargs)
+
+    def host_ok(self):
+        port = self.server.server_port
+        return self.headers.get("Host") in {f"127.0.0.1:{port}",f"localhost:{port}"}
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.send_header("Referrer-Policy","no-referrer")
+        self.send_header("Cache-Control","no-store")
+        super().end_headers()
+
+    def json_response(self,status,payload,cookie=None):
+        data=json.dumps(payload,ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        if cookie:self.send_header("Set-Cookie",cookie)
+        self.send_header("Content-Type","application/json; charset=utf-8")
+        self.send_header("Content-Length",str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def send_head(self):
+        if not self.host_ok():
+            self.send_error(403)
+            return None
+        path=unquote(urlsplit(self.path).path)
+        parts=PurePosixPath(path).parts[1:]
+        if not parts:
+            parts=("index.html",)
+        if any(p.startswith(".") or "\\" in p or ":" in p for p in parts):
+            self.send_error(404)
+            return None
+        if len(parts)==1 and parts[0] in PUBLIC:
+            pass
+        elif parts[0] in {"assets","hih-center"} and Path(parts[-1]).suffix.lower() in ASSETS:
+            pass
+        else:
+            self.send_error(404)
+            return None
+        file=ROOT.joinpath(*parts).resolve()
+        if not file.is_relative_to(ROOT) or not file.is_file():
+            self.send_error(404)
+            return None
+        return super().send_head()
+
+    def do_GET(self):
+        if urlsplit(self.path).path=="/api/health" and self.host_ok():
+            self.json_response(200,{"service":"hih-registration-local","payment_evidence":True,"email_demo":True,"edit_registration":True})
+            return
+        super().do_GET()
+
+
+    def do_POST(self):
+        route=urlsplit(self.path).path
+        if route not in {"/api/registrations", "/api/registration-status", "/api/payment-evidence", "/api/email-demo/request", "/api/email-demo/verify", "/api/email-demo/session", "/api/email-demo/signout", "/api/email-demo/edit"}:
+            self.json_response(404,{"error":"not_found"})
+            return
+        if (not self.host_ok() or self.headers.get("Origin") != "http://"+self.headers.get("Host","") or
+                self.headers.get_content_type()!="application/json"):
+            self.json_response(403,{"error":"same_origin_required"})
+            return
+        try:
+            n=int(self.headers.get("Content-Length","0"))
+        except ValueError:
+            n=0
+        is_upload=route=="/api/payment-evidence"
+        limit=4 * ((RECEIPT_LIMIT+2)//3) + 4096 if is_upload else 8192
+        if not 0<n<=limit:
+            self.json_response(413,{"error":"request_too_large"})
+            return
+        try:
+            raw=json.loads(self.rfile.read(n))
+
+            path=self.server.reg_path
+            user=demo_session(path,self.headers.get("Cookie",""))
+            cookie=None
+            if route=="/api/email-demo/request":
+                result=demo_start(path,raw)
+            elif route=="/api/email-demo/verify":
+                session=demo_verify(path,raw)
+                cookie=DEMO_COOKIE+"="+session+"; Path=/; HttpOnly; SameSite=Strict; Max-Age=3600"
+                result={"signed_in":True}
+            elif route=="/api/email-demo/session":
+                result=demo_account(path,user)
+            elif route=="/api/email-demo/edit":
+                result=demo_edit(path,user,raw)
+            elif route=="/api/email-demo/signout":
+                if user:
+                    with closing(db_open(path)) as db, db:
+                        db.execute("DELETE FROM email_demo_sessions WHERE digest=?",(token_digest(user[1]),))
+                cookie=DEMO_COOKIE+"=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"
+                result={"signed_in":False}
+            elif route=="/api/registrations":
+                if not user:
+                    raise Invalid("signin_required")
+                if not isinstance(raw,dict) or not isinstance(raw.get("email"),str) or raw["email"].strip().casefold()!=user[0]:
+                    raise Invalid("signin_email_mismatch")
+                result=create(path,raw)
+            else:
+                result=payment_request(path,raw,is_upload, user[0] if user else None)
+        except (ValueError, UnicodeError) as error:
+            code=str(error) if isinstance(error,Invalid) else "bad_request"
+            status=403 if code in {"invalid_resume","invalid_signin","signin_required","signin_email_mismatch"} else 409 if code in {"evidence_exists","edit_locked"} else 400
+            self.json_response(status,{"error":code})
+        except sqlite3.IntegrityError:
+            self.json_response(409,{"error":"duplicate_email"})
+        except sqlite3.Error:
+            self.json_response(503,{"error":"storage_failed"})
+        else:
+            self.json_response(200 if route.startswith("/api/email-demo/") or route=="/api/registration-status" else 201,result,cookie)
+
+
+    def log_request(self, code="-", size="-"):
+        pass
+
+SAFE_EXPORT=("id","created_at","first_name","last_name","badge_name","email","phone","affiliation",
+             "job_title","country","locale","category","pass_type","fee_draft","participation",
+             "abstract_reference","workshop_level","receipt_requested","status")
+def excel_safe(v):
+    if isinstance(v,str) and v.lstrip().startswith(("=","+","-","@", "＝","＋","－","＠")):
+        return "'"+v
+    return v
+
+def main():
+    cli=argparse.ArgumentParser()
+    cli.add_argument("mode",nargs="?",default="serve",choices=("serve","count","export"))
+    cli.add_argument("--port",type=int,default=8765)
+    cli.add_argument("--db",type=Path,default=DB)
+    args=cli.parse_args()
+    path=args.db.resolve()
+    if path.is_relative_to(ROOT):
+        cli.error("The database must stay outside the web folder.")
+    init(path)
+    if args.mode=="count":
+        with closing(db_open(path)) as db:
+            print(db.execute("SELECT COUNT(*) FROM registrations").fetchone()[0])
+    elif args.mode=="export":
+        dest=path.parent/("registration-export-"+datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")+".csv")
+        with closing(db_open(path)) as db, dest.open("x",encoding="utf-8-sig",newline="") as fp:
+            writer=csv.writer(fp)
+            writer.writerow(SAFE_EXPORT)
+            for row in db.execute("SELECT "+",".join(SAFE_EXPORT)+" FROM registrations ORDER BY created_at"):
+                writer.writerow([excel_safe(x) for x in row])
+        print(dest)
+    else:
+        with ThreadingHTTPServer(("127.0.0.1",args.port),Handler) as server:
+            server.reg_path=path
+            print(f"HIH local registration: http://127.0.0.1:{args.port}/",flush=True)
+            server.serve_forever()
+
+if __name__=="__main__":
+    main()

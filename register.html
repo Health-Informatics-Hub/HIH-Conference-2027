@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Registration and sample documents for the HIH International Conference 2027"><title>Registration | HIH 2027</title>
+<link rel="icon" type="image/png" href="assets/hih-logo.png?v=2"><link rel="stylesheet" href="styles.css?v=en17"><link rel="stylesheet" href="registration.css"><link rel="stylesheet" href="application.css?v=en17"><script defer src="i18n.js?v=en17"></script><script defer src="app.js?v=en17"></script><script defer src="packages.js?v=en17"></script></head>
+<body class="registration-page"><a class="skip" href="#content">Skip to content</a>
+<header class="site-head"><div class="wrap bar"><a class="brand" href="index.html"><img class="brand-mark" src="assets/hih-logo.png" alt="" width="48" height="43"><span>Health Informatics Hub<small>CHULABHORN ROYAL ACADEMY</small></span></a><div class="head-actions"><a href="index.html" class="button outline"><span data-locale="en">Event home</span></a></div></div></header>
+<main id="content">
+<section id="email-entry" class="wrap wizard-details" aria-labelledby="email-title"><div class="wizard-form-card email-auth-card">
+ <p class="eyebrow">HIH CONFERENCE 2027</p>
+ <h1 id="email-title"><span data-locale="en">Sign in with email</span></h1>
+ <p><span data-locale="en">Use the same email to register, attach evidence later and check your status. No password required.</span></p>
+ <p class="payment-alert"><span data-locale="en">Local demo only. No email is delivered. Use a sample address ending in .invalid, such as attendee@example.invalid.</span></p>
+ <form id="email-login-form" class="application-fields">
+  <label><span data-locale="en">Sign-in email</span><input type="email" id="email-login-address" maxlength="160" autocomplete="email" placeholder="attendee@example.invalid" required></label>
+  <button class="button primary"><span data-locale="en">Request a demo sign-in link</span></button>
+ </form>
+ <div id="email-demo-inbox" class="resume-box" hidden>
+  <p><span data-locale="en">Simulated inbox: this link can be used once within 10 minutes.</span></p>
+  <a class="button primary" id="email-demo-link"><span data-locale="en">Open link and sign in</span></a>
+ </div>
+ <p id="email-auth-error" class="application-error" role="alert"></p>
+ <a class="button secondary" id="email-old-resume" href="#payment"><span data-locale="en">Already have a payment resume link?</span></a>
+</div></section>
+<div id="email-account" class="wrap email-account" hidden>
+ <strong id="signed-in-address"></strong>
+ <button id="email-logout" class="button secondary" type="button"><span data-locale="en">Sign out</span></button>
+</div><div id="selection-step" hidden><section class="guide-cover"><div class="wrap">
+<p class="eyebrow">HIH CONFERENCE 2027</p>
+
+<div data-locale="en"><h1>Choose your organisation and programme</h1><p>Step 1 of 3 · Select your organisation type and preferred programme.</p><span class="guide-badge">Draft guidance · Registration is not open</span></div>
+</div></section>
+<div class="section wrap guide-body">
+<section class="pass-selector" aria-labelledby="pass-heading">
+<h2 id="pass-heading"><span data-locale="en">Choose your programme</span></h2>
+
+<p class="muted" data-locale="en">Select your organisation type to see the applicable fee, then choose one programme.</p>
+<label class="pass-category"><span data-locale="en">Organisation type</span><select id="pass-category" required></select></label>
+<fieldset class="pass-field"><legend class="guide-legend" id="programme-legend"><span data-locale="en">Programme</span></legend><div id="pass-options" class="guide-options"></div></fieldset>
+<div class="pass-summary" id="pass-summary" aria-live="polite"></div>
+
+<p class="guide-note muted" data-locale="en">Fees are from the draft project budget and are not official. The 3 May research meeting is not included.</p>
+<div class="wizard-cta"><button type="button" class="button primary" id="pass-continue" disabled><span data-locale="en">Next</span></button></div>
+</section>
+<a class="button secondary resume-entry" href="#payment" id="resume-entry"><span data-locale="en">Already registered? Resume payment step</span></a>
+<details class="wizard-docs"><summary><span data-locale="en">Sample steps and supporting documents</span></summary>
+
+<section data-locale="en">
+<h2>Example registration process</h2><ol class="guide-steps"><li><strong>Choose your activities and participant category</strong>, for example student, researcher or healthcare professional.</li><li><strong>Provide the basics</strong>, such as your name as it should appear on your badge, email and affiliation.</li><li><strong>Provide documents only if needed</strong> for eligibility verification or a separate presentation submission.</li><li><strong>Review your application and wait for confirmation.</strong> This preview does not send data or take payments.</li></ol>
+<h2>Documents you may need</h2><div class="doc-list">
+<details open><summary>General attendees</summary><p>This example uses your name, email, affiliation and activity choices. No attachments are required in this draft. Do not upload an identity card or passport.</p></details>
+<details><summary>Student registration</summary><p>If a student category is offered and proof is requested, organisers may accept a valid student card or a current enrolment letter. Follow the published requirements.</p><p class="doc-example"><b>Sample letter text:</b> “This is to confirm that [name] is currently enrolled in [programme] at [institution] for [academic term].” An official letter must be issued by the relevant institution.</p></details>
+<details><summary>E-poster or 3-Minute Project Talk submissions</summary><p>If submissions open, apply separately from attendee registration. An example abstract could include a title, authors and affiliations, objective, methods, results or expected results, and keywords. Use the slide or poster specifications in the official call.</p><a class="example-link" href="abstract-example.txt" download>Download the sample abstract outline</a></details>
+</div><p class="source-note">Reference examples: <a href="https://amia.org/education-events/amia-2026-annual-symposium/registration" rel="noreferrer">AMIA registration</a>, <a href="https://isee-awpc2026.org/registration.html" rel="noreferrer">ISEE-AWPC registration and workshops</a>, and <a href="https://amia.org/education-events/amia-2026-annual-symposium/call-participation" rel="noreferrer">AMIA submissions</a>. These do not establish HIH requirements.</p>
+</section>
+</details>
+</div></div>
+<section id="application-step" class="wrap wizard-details" aria-labelledby="pass-modal-title" hidden><div class="wizard-form-card">
+<button type="button" class="button secondary wizard-back" id="pass-close"><span data-locale="en">Back to programme selection</span></button>
+<p class="eyebrow"><span data-locale="en">STEP 2 OF 3 · HIH 2027</span></p><h2 id="pass-modal-title" tabindex="-1"><span data-locale="en">Attendee registration</span></h2>
+<p class="muted"><span data-locale="en">Local prototype. Use sample data only. No payment or email is sent.</span></p>
+<dl class="pass-review" id="pass-review"></dl>
+<form id="registration-form" autocomplete="off" method="post">
+<fieldset class="application-fields"><legend><span data-locale="en">1. Attendee information</span></legend><div class="application-grid">
+<label><span data-locale="en">First name *</span><input name="first_name" required maxlength="90"></label>
+<label><span data-locale="en">Last name *</span><input name="last_name" required maxlength="90"></label>
+<label><span data-locale="en">Badge name (if different)</span><input name="badge_name" maxlength="100"></label>
+<label><span data-locale="en">Contact email *</span><input name="email" type="email" required maxlength="160"></label>
+<label><span data-locale="en">Phone *</span><input name="phone" type="tel" required maxlength="40"></label>
+<label><span data-locale="en">Country *</span><input name="country" required maxlength="80"></label>
+</div></fieldset>
+<fieldset class="application-fields"><legend><span data-locale="en">2. Affiliation and participation</span></legend><div class="application-grid">
+<label><span data-locale="en">Organisation / institution *</span><input name="affiliation" required maxlength="180"></label>
+<label><span data-locale="en">Job title / programme (optional)</span><input name="job_title" maxlength="100"></label>
+<div id="participation-field"><label><span data-locale="en">Participation</span><select name="participation"><option value="attendee">Attendee</option><option value="presenter">Presenter</option></select></label></div>
+<div id="abstract-field" hidden><label><span data-locale="en">Submission reference (optional)</span><input name="abstract_reference" maxlength="40"></label></div>
+<div id="level-field"><label><span data-locale="en">Data experience (optional)</span><select name="workshop_level"><option value="">Not specified</option><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label></div>
+</div><label class="application-tick"><input type="checkbox" name="receipt_requested"><span><span data-locale="en">I need a receipt or reimbursement document (no tax details needed now).</span></span></label></fieldset>
+<fieldset class="application-fields"><legend><span data-locale="en">3. Meals and accessibility (optional)</span></legend>
+<label><span data-locale="en">Meal preference</span><select name="meal_preference"><option value="">Not specified</option><option value="standard">Standard</option><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option><option value="halal">Halal</option><option value="other">Other</option></select></label>
+<div id="dietary-field" hidden><label><span data-locale="en">Specify meal preferences only. Do not enter health information here.</span><textarea name="dietary_other" rows="2" maxlength="160"></textarea></label></div>
+<p class="muted"><span data-locale="en">If you need to report allergens or request accommodations, tell us only what is needed. Do not provide medical history or diagnoses.</span></p>
+<label class="application-tick"><input type="checkbox" name="sensitive_consent"><span><span data-locale="en">I explicitly agree to store the allergy or accessibility details I choose to give for meal and participation arrangements in this prototype.</span></span></label>
+<div id="support-fields" class="application-grid" hidden><label><span data-locale="en">Food allergens / ingredients to avoid</span><textarea name="allergen" rows="2" maxlength="240"></textarea></label><label><span data-locale="en">Accessibility needs, e.g. step-free access</span><textarea name="access_support" rows="2" maxlength="260"></textarea></label></div>
+</fieldset>
+<fieldset class="application-fields"><legend><span data-locale="en">4. Local data notice</span></legend>
+<p><span data-locale="en">Sample data is stored on this computer to test the registration workflow. Meal and accommodation data is stored separately and excluded from standard CSV exports.</span></p>
+<label class="application-tick"><input type="checkbox" name="notice_ack" required><span><span data-locale="en">I understand that this sample registration is stored on this computer. *</span></span></label>
+</fieldset>
+<p class="application-error" id="application-error" role="alert"></p>
+<button type="submit" class="button primary" id="save-registration"><span data-locale="en">Save and continue to payment evidence</span></button>
+</form>
+</div></section>
+
+<section id="payment-step" class="wrap wizard-details" aria-labelledby="payment-title" hidden><div class="wizard-form-card payment-card">
+ <p class="eyebrow"><span data-locale="en">STEP 3 OF 3 · HIH 2027</span></p>
+ <h2 id="payment-title" tabindex="-1"><span data-locale="en">Submit proof of payment</span></h2>
+ <div class="payment-alert"><span data-locale="en">Local prototype only. Use a sample file. Do not transfer money or upload an actual receipt.</span></div>
+ <form id="resume-form" autocomplete="off" hidden>
+  <label for="resume-url"><span data-locale="en">Paste your saved private link</span></label>
+  <input id="resume-url" name="resume_url" type="password" required spellcheck="false" maxlength="500">
+  <button class="button primary" type="submit"><span data-locale="en">Open registration</span></button>
+ </form>
+ <div id="payment-details" hidden>
+  <dl class="payment-meta"><div><dt><span data-locale="en">Registration reference</span></dt><dd id="pay-ref"></dd></div><div><dt><span data-locale="en">Programme</span></dt><dd id="pay-track"></dd></div><div><dt><span data-locale="en">Draft fee</span></dt><dd id="pay-fee"></dd></div><div><dt><span data-locale="en">Status</span></dt><dd id="pay-status" role="status"></dd></div></dl>
+  <div class="resume-box" id="resume-box">
+    <label for="private-link"><span data-locale="en">Private link to resume later</span></label>
+    <p class="muted"><span data-locale="en">Keep this link private. Anyone with it can access the payment step for this registration. The prototype does not send email.</span></p>
+    <div class="resume-controls"><input type="password" id="private-link" readonly><button type="button" class="button secondary" id="show-resume"><span data-locale="en">Show / hide link</span></button><button type="button" class="button secondary" id="copy-resume"><span data-locale="en">Copy link</span></button></div>
+    <p id="copied-resume" role="status"></p>
+  </div>
+
+<button type="button" id="open-registration-edit" class="button secondary" hidden><span data-locale="en">Edit attendee details</span></button>
+<p id="edit-saved-status" role="status"></p>
+<div id="registration-edit" hidden>
+<form id="edit-registration-form" class="application-fields">
+ <p><span data-locale="en">Edit attendee details before uploading evidence. Your sign-in email, programme and fee will not change.</span></p>
+ <div class="application-grid">
+ <label><span data-locale="en">First name *</span><input name="first_name" type="text" required maxlength="90"></label>
+ <label><span data-locale="en">Last name *</span><input name="last_name" type="text" required maxlength="90"></label>
+ <label><span data-locale="en">Badge name (optional)</span><input name="badge_name" type="text" maxlength="100"></label>
+ <label><span data-locale="en">Phone *</span><input name="phone" type="tel" required maxlength="40"></label>
+ <label><span data-locale="en">Country *</span><input name="country" type="text" required maxlength="80"></label>
+ <label><span data-locale="en">Organisation / institution *</span><input name="affiliation" type="text" required maxlength="180"></label>
+ <label><span data-locale="en">Job title / programme (optional)</span><input name="job_title" type="text" maxlength="100"></label>
+ </div>
+ <p id="edit-error" class="application-error" role="alert"></p>
+ <button type="submit" class="button primary"><span data-locale="en">Save changes</span></button>
+ <button type="button" id="cancel-registration-edit" class="button secondary"><span data-locale="en">Cancel</span></button>
+</form>
+</div>
+  <form id="evidence-form" class="evidence-form">
+   <label><span data-locale="en">Transfer date and time (Thailand time, UTC+7) *</span><input type="datetime-local" name="transferred_at" required></label>
+   <label><span data-locale="en">Proof of payment (PDF, JPG or PNG, max 5 MB) *</span><input type="file" name="evidence" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required></label>
+   <label class="application-tick"><input type="checkbox" name="sample_ack" required><span data-locale="en">I confirm that this is a sample file for testing. *</span></label>
+   <button type="submit" class="button primary"><span data-locale="en">Submit evidence for review</span></button>
+  </form>
+  <p id="evidence-confirmed" hidden><span data-locale="en">Evidence saved. This does not confirm payment or admission to the event.</span></p>
+ </div>
+ <p id="payment-error" class="application-error" role="alert"></p>
+ <button type="button" class="button secondary" id="exit-payment"><span data-locale="en">Return to registration / continue later</span></button>
+</div></section>
+</main>
+
+<footer class="contact-footer" id="contact" aria-labelledby="contact-heading">
+ <div class="wrap">
+  <div class="contact-grid">
+   <div class="contact-identity"><img src="assets/hih-logo.png" width="50" height="48" alt=""><p class="eyebrow">HEALTH INFORMATICS HUB</p><h2 id="contact-heading"><span data-locale="en">Contact the Hub</span></h2><p><span data-locale="en">Chulabhorn Royal Academy</span></p></div>
+   <div class="contact-info">
+    <h3><span data-locale="en">Office address</span></h3>
+    <address><p><span data-locale="en">Floor 5, Zone A, Research and Learning Building, Chulabhorn Royal Academy</span></p><p><span data-locale="en">906 Kamphaeng Phet 6 Road, Talat Bang Khen, Lak Si, Bangkok 10210, Thailand</span></p></address>
+   </div>
+   <div class="contact-info">
+    <h3><span data-locale="en">Get in touch</span></h3>
+    <p><a href="tel:+6625766000"><span data-locale="en">+66 2 576 6000</span></a> <span data-locale="en">ext. 7236 or 7243</span></p>
+    <p><a href="mailto:hih@cra.ac.th">hih@cra.ac.th</a></p>
+    <ul class="contact-social" aria-label="HIH social links"><li><a href="https://www.facebook.com/profile.php?id=61595695862233" target="_blank" rel="noopener noreferrer">Facebook ↗</a></li><li><a href="https://www.instagram.com/healthinformatics.hub/" target="_blank" rel="noopener noreferrer">Instagram ↗</a></li></ul>
+   </div>
+  </div>
+  <div class="contact-foot"><small>HIH International Conference 2027</small><a href="#"><span data-locale="en">Back to top ↑</span></a></div>
+ </div>
+</footer>
+
+</body></html>
