@@ -501,3 +501,12 @@ body.hih-motion-home #faq::after{background-position:left -36px center;opacity:.
 .registration-back{padding-block:12px 0;color:#1d4a86}
 #registration-route[hidden],#attendee-flow[hidden]{display:none!important}
 @media(max-width:620px){.entry-grid.entry-grid-pair{grid-template-columns:1fr}}
+
+/* Give the conference header room without widening page content. */
+.hih-motion-home .site-head>.bar{gap:clamp(16px,2.2vw,34px)}
+.hih-motion-home .site-head .head-actions{flex:0 0 auto}
+@media(min-width:761px){
+ .hih-motion-home .site-head>.bar{width:min(1480px,calc(100% - 52px));min-height:76px}
+ .hih-motion-home .site-head nav{margin-left:auto;flex-wrap:wrap;justify-content:flex-end;column-gap:clamp(16px,2vw,32px);row-gap:4px;padding-block:8px}
+}
+@media(max-width:760px){.hih-motion-home .site-head>.bar{gap:10px}}
