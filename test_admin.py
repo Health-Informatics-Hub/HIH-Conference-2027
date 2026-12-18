@@ -70,11 +70,20 @@ class AdminFlow(unittest.TestCase):
                     post("/api/admin/login",{"password":"Wrong-example-password"},status=401)
                     adm=post("/api/admin/login",{"password":"Synthetic-test-only-172"})[1]["Set-Cookie"].split(";")[0]
 
-                    reg=post("/api/registrations",{"first_name":"=Synthetic","last_name":"Applicant","affiliation":"Example",
+                    reg_data={"first_name":"=Synthetic","last_name":"Applicant","affiliation":"Example",
                          "email":"qa@example.invalid","phone":"+65000","country":"Thailand","locale":"en",
                          "participation":"attendee","pass_type":"both","category":"student","notice_ack":True,
-                         "allergen":"NEVER_EXPORTED","sensitive_consent":True},attendee,201)[0]
+                         "allergen":"NEVER_EXPORTED","sensitive_consent":True}
+                    reg=post("/api/registrations",reg_data,attendee,201)[0]
                     ref=reg["reference"]
+                    saved=post("/api/email-demo/registration",{},attendee)[0]["fields"]
+                    self.assertEqual((saved["pass_type"],saved["category"],saved["allergen"]),("both","student","NEVER_EXPORTED"))
+                    self.assertTrue(saved["sensitive_consent"])
+                    revised=post("/api/registrations",reg_data|{"pass_type":"workshop","category":"government","allergen":"","sensitive_consent":False},attendee)[0]
+                    self.assertEqual((revised["reference"],revised["fee_draft"]),(ref,5000))
+                    saved=post("/api/email-demo/registration",{},attendee)[0]["fields"]
+                    self.assertEqual((saved["pass_type"],saved["allergen"],saved["sensitive_consent"]),("workshop",None,False))
+                    post("/api/registrations",reg_data,attendee)
                     p={"kind":"attendees","reference":ref}
                     queue=post("/api/admin/queue",{"kind":"attendees","search":ref},adm)[0]
                     self.assertEqual(queue["counts"],{"awaiting_payment":1})
@@ -83,6 +92,8 @@ class AdminFlow(unittest.TestCase):
                     pdf=b"%PDF-1.4\n%synthetic test file only\n%%EOF"
                     post("/api/payment-evidence",{"reference":ref,"transferred_at":"2026-12-18T10:00",
                          "sample_ack":True,"attachment":base64.b64encode(pdf).decode()},attendee,201)
+                    self.assertEqual(post("/api/registrations",reg_data,attendee,409)[0],{"error":"edit_locked"})
+                    post("/api/email-demo/registration",{},attendee,409)
                     post("/api/admin/review",p|{"state":"needs_follow_up","version":None},adm,400)
                     post("/api/admin/review",p|{"state":"confirmed","version":None,"note":"Verified sample"},adm)
                     post("/api/admin/review",p|{"state":"confirmed","version":None},adm,409)
@@ -120,6 +131,8 @@ class AdminFlow(unittest.TestCase):
                         self.assertTrue(row["sensitive_consent_at"])
                     poster=post("/api/presentations",entry_data|fields|{"track":"eposter","title":"Synthetic poster"},attendee,201)[0]
                     self.assertTrue(poster["reference"].startswith("EP-"))
+                    self.assertEqual(post("/api/presentations",entry_data|fields,attendee,409)[0],{"error":"track_already_submitted"})
+                    self.assertEqual(post("/api/presentations",entry_data|fields|{"track":"eposter"},attendee,409)[0],{"error":"track_already_submitted"})
                     profile=post("/api/presentations/list",{},attendee)[0]["profile"]
                     self.assertEqual(profile["job_title"],"Analyst")
                     self.assertNotIn("allergen",profile)

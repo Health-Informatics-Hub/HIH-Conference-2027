@@ -8,7 +8,7 @@
  function fillProfile(profile){
    for(const key of profileFields)if(!f[key].value && profile?.[key])f[key].value=profile[key];
  }
- const human={signin_required:'Sign in again before submitting.',invalid_submission:'Check the required details and file or link.',support_consent_required:'Agree to store allergy or accessibility details before submitting them.',invalid_material:'Use a valid PDF, or a PPTX for 3-Minute Talk, up to 8 MB. Links must use HTTPS.',request_too_large:'The file exceeds the 8 MB preview limit.',invalid_email:'Use a sample email ending in .invalid.',storage_failed:'Local storage is unavailable. Try again.',offline:'The local preview server is not ready. Please reopen it with start-preview.cmd.'};
+ const human={signin_required:'Sign in again before submitting.',invalid_submission:'Check the required details and file or link.',support_consent_required:'Agree to store allergy or accessibility details before submitting them.',invalid_material:'Use a valid PDF, or a PPTX for 3-Minute Talk, up to 8 MB. Links must use HTTPS.',request_too_large:'The file exceeds the 8 MB preview limit.',invalid_email:'Use a sample email ending in .invalid.',track_already_submitted:'This email has already entered this track. Each email can enter each track once.',storage_failed:'Local storage is unavailable. Try again.',offline:'The local preview server is not ready. Please reopen it with start-preview.cmd.'};
  const report=(s,bad=false)=>{status.textContent=s;status.dataset.error=bad?'1':'0';};
  const reportError=e=>report(human[e.message]||'Could not complete that step. Check the details and try again.',true);
  async function api(path, data={}){
@@ -32,9 +32,13 @@
    if(!consent){f.allergen.value='';f.access_support.value='';}
    if(!other)f.dietary_other.value='';
  }
+ function dropEnteredTrack(){
+   if(!f.track.selectedOptions[0]?.disabled)return;
+   f.track.value='';f.attachment.value='';sync();report(human.track_already_submitted,true);
+ }
  function applyHash(){
    const t=location.hash.slice(1);
-   if(['eposter','talk'].includes(t)){if(f.track.value!==t)f.attachment.value='';f.track.value=t;sync();}
+   if(['eposter','talk'].includes(t)){if(f.track.value!==t)f.attachment.value='';f.track.value=t;sync();dropEnteredTrack();}
  }
  function historyRows(items){
    const ul=$('#submit-references');ul.replaceChildren();
@@ -44,6 +48,9 @@
      ul.append(row);
    }
    $('#submit-history').hidden=!items.length;
+   const entered=new Set(items.map(item=>item.track));
+   for(const option of f.track.options)if(option.value){option.disabled=entered.has(option.value);option.textContent=label(option.value)+(option.disabled?' (already entered)':'');}
+   dropEnteredTrack();
  }
  async function refresh(){
    const u=await api('/api/email-demo/session');
@@ -88,7 +95,7 @@
        });
      }
      const out=await api('/api/presentations',data);
-     const track=f.track.value;form.reset();f.track.value=track;f.email.value=loadedUser;fillProfile(data);sync();
+     form.reset();f.email.value=loadedUser;fillProfile(data);sync();
      report('Saved locally. Your demo submission reference is '+out.reference+'.');
      try{historyRows((await api('/api/presentations/list')).submissions);}catch{}
    }catch(err){reportError(err);}

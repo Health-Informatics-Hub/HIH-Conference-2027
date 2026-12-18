@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS payment_evidence (
 
 """
 PUBLIC = {"index.html","register.html","styles.css","registration.css","application.css",
-          "app.js","program.js","i18n.js","packages.js","abstract-example.txt","submit.html","submission.css","submission.js","admin.html","admin.css","admin.js","hih-cards.css","field-help.js","field-help.css"}
+          "app.js","program.js","i18n.js","packages.js","abstract-example.txt","submit.html","submission.css","submission.js","admin.html","admin.css","admin.js","hih-cards.css","field-help.js","field-help.css","demo-api.js","demo.css"}
 ASSETS = {".html",".css",".js",".png",".jpg",".jpeg",".webp",".svg",".woff2",".mp4",".ico",".txt"}
 FIELDS = {"first_name":90,"last_name":90,"badge_name":100,"email":160,"phone":40,
           "affiliation":180,"job_title":100,"country":80,"abstract_reference":40,
@@ -130,7 +130,8 @@ def sanitise(raw):
     clean["notice_version"] = NOTICE
     return clean, support
 
-def create(reg_path, raw):
+def create(reg_path, raw, owner=None):
+    """Save a registration. A signed-in owner may revise their own registration until payment evidence exists."""
     clean, support = sanitise(raw)
     ref = "HIH-" + secrets.token_hex(6).upper()
     secret = secrets.token_urlsafe(32)
@@ -139,6 +140,22 @@ def create(reg_path, raw):
             "country","locale","category","pass_type","fee_draft","participation",
             "abstract_reference","workshop_level","receipt_requested","notice_version")
     with closing(db_open(reg_path)) as db, db:
+        if owner:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT r.id, p.registration_id AS has_receipt FROM registrations r
+              LEFT JOIN payment_evidence p ON p.registration_id=r.id WHERE r.email=?""", (owner,)).fetchone()
+            if row:
+                if row["has_receipt"]:
+                    raise Invalid("edit_locked")
+                ref = row["id"]
+                db.execute("UPDATE registrations SET "+",".join(k+"=?" for k in keys)+" WHERE id=?",
+                           (*(clean[k] for k in keys), ref))
+                db.execute("DELETE FROM event_support WHERE registration_id=?", (ref,))
+                logistics = tuple(clean[k] for k in ("meal_preference","allergen","dietary_other","access_support"))
+                if any(logistics):
+                    db.execute("INSERT INTO event_support VALUES (?,?,?,?,?,?)",
+                               (ref,*logistics,stamp if support else None))
+                return {"reference":ref,"updated":True,"status":"awaiting_payment","pass_type":clean["pass_type"],"fee_draft":clean["fee_draft"]}
         db.execute("INSERT INTO registrations(id,created_at,"+",".join(keys)+") VALUES ("+
                    ",".join("?" for _ in range(len(keys)+2))+")",
                    (ref,stamp,*(clean[k] for k in keys)))
@@ -273,6 +290,28 @@ def demo_account(path, user):
 
 
 
+FORM_KEYS=("first_name","last_name","badge_name","phone","country","affiliation","job_title",
+           "category","pass_type","participation","abstract_reference","workshop_level","receipt_requested",
+           "meal_preference","allergen","dietary_other","access_support")
+
+def demo_registration(path,user):
+    """Return the signed-in user's saved registration so steps 1 and 2 can be reopened."""
+    if not user:
+        raise Invalid("signin_required")
+    with closing(db_open(path)) as db:
+        row=db.execute("""SELECT r.*, s.meal_preference, s.allergen, s.dietary_other, s.access_support,
+           s.sensitive_consent_at, p.registration_id AS has_receipt FROM registrations r
+           LEFT JOIN event_support s ON s.registration_id=r.id
+           LEFT JOIN payment_evidence p ON p.registration_id=r.id WHERE r.email=?""",(user[0],)).fetchone()
+    if not row:
+        raise Invalid("invalid_resume")
+    if row["has_receipt"]:
+        raise Invalid("edit_locked")
+    fields={k:row[k] for k in FORM_KEYS}
+    fields["receipt_requested"]=bool(row["receipt_requested"])
+    fields["sensitive_consent"]=bool(row["sensitive_consent_at"])
+    return {"fields":fields}
+
 EDITABLE=("first_name","last_name","badge_name","phone","country","affiliation","job_title")
 REQUIRED_EDITS={"first_name","last_name","phone","country","affiliation"}
 
@@ -324,6 +363,7 @@ CREATE TABLE IF NOT EXISTS presentation_submissions (
      OR (method='link' AND file_content IS NULL AND material_url IS NOT NULL))
 );
 CREATE INDEX IF NOT EXISTS presentation_owner ON presentation_submissions(email,created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS presentation_one_per_track ON presentation_submissions(email,track);
 CREATE TABLE IF NOT EXISTS presentation_applicant_details (
  reference TEXT PRIMARY KEY REFERENCES presentation_submissions(reference) ON DELETE CASCADE,
  category TEXT NOT NULL CHECK(category IN ('government','private','student')),
@@ -386,6 +426,8 @@ def presentation_request(path,user,raw,listing=False):
         track,method=raw.get("track"),raw.get("method")
         if track not in ("eposter","talk") or method not in ("file","link"):
             raise Invalid("invalid_submission")
+        if db.execute("SELECT 1 FROM presentation_submissions WHERE email=? AND track=?",(email,track)).fetchone():
+            raise Invalid("track_already_submitted")
         filename=mime=content=link=None
         if method=="link":
             link=raw.get("material_url")
@@ -491,7 +533,7 @@ class Handler(SimpleHTTPRequestHandler):
         if route.startswith("/api/admin/"):
             self.admin_post(route.rsplit("/",1)[-1])
             return
-        if route not in {"/api/registrations", "/api/registration-status", "/api/payment-evidence", "/api/email-demo/request", "/api/email-demo/verify", "/api/email-demo/session", "/api/email-demo/signout", "/api/email-demo/edit", "/api/presentations", "/api/presentations/list"}:
+        if route not in {"/api/registrations", "/api/registration-status", "/api/payment-evidence", "/api/email-demo/request", "/api/email-demo/verify", "/api/email-demo/session", "/api/email-demo/signout", "/api/email-demo/edit", "/api/email-demo/registration", "/api/presentations", "/api/presentations/list"}:
             self.json_response(404,{"error":"not_found"})
             return
         if (not self.host_ok() or self.headers.get("Origin") != "http://"+self.headers.get("Host","") or
@@ -524,6 +566,8 @@ class Handler(SimpleHTTPRequestHandler):
                 result=demo_account(path,user)
             elif route=="/api/email-demo/edit":
                 result=demo_edit(path,user,raw)
+            elif route=="/api/email-demo/registration":
+                result=demo_registration(path,user)
             elif route=="/api/email-demo/signout":
                 if user:
                     with closing(db_open(path)) as db, db:
@@ -537,19 +581,19 @@ class Handler(SimpleHTTPRequestHandler):
                     raise Invalid("signin_required")
                 if not isinstance(raw,dict) or not isinstance(raw.get("email"),str) or raw["email"].strip().casefold()!=user[0]:
                     raise Invalid("signin_email_mismatch")
-                result=create(path,raw)
+                result=create(path,raw,user[0])
             else:
                 result=payment_request(path,raw,is_upload, user[0] if user else None)
         except (ValueError, UnicodeError) as error:
             code=str(error) if isinstance(error,Invalid) else "bad_request"
-            status=403 if code in {"invalid_resume","invalid_signin","signin_required","signin_email_mismatch"} else 409 if code in {"evidence_exists","edit_locked"} else 400
+            status=403 if code in {"invalid_resume","invalid_signin","signin_required","signin_email_mismatch"} else 409 if code in {"evidence_exists","edit_locked","track_already_submitted"} else 400
             self.json_response(status,{"error":code})
         except sqlite3.IntegrityError:
             self.json_response(409,{"error":"duplicate_email"})
         except sqlite3.Error:
             self.json_response(503,{"error":"storage_failed"})
         else:
-            self.json_response(200 if route.startswith("/api/email-demo/") or route in {"/api/registration-status","/api/presentations/list"} else 201,result,cookie)
+            self.json_response(200 if route.startswith("/api/email-demo/") or route in {"/api/registration-status","/api/presentations/list"} or (route=="/api/registrations" and result.get("updated")) else 201,result,cookie)
 
 
     def admin_post(self,action):

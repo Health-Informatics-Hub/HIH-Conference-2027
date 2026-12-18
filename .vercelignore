@@ -1,0 +1,6 @@
+# Static demo only: keep the local Python server, tests and tooling off the public site.
+*.py
+__pycache__/
+start-preview.cmd
+.vscode/
+README.md

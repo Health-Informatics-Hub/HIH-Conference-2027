@@ -48,6 +48,7 @@
    support_consent_required:'Please consent before saving allergy or accessibility details.',
    invalid_fields:'Check each field and its length.',
    invalid_pass:'Check your selected pass and attendee category.',
+   edit_locked:'Your evidence has been submitted. Programme and attendee details are locked.',
    network:'Could not reach storage. Start the website using start-preview.cmd.'
  };
  function syncForm(){
@@ -67,11 +68,55 @@
    if(details&&!(selected&&category.value))details=false;
    firstStep.hidden=details;panel.hidden=!details;
    if(details){syncForm();renderReview();}
+   paintSteps(details?2:1);
    if(updateURL){const hash=details?'#details':'';if(location.hash!==hash)history.pushState(null,'',location.pathname+location.search+hash);}
    const target=details?stepTitle:document.querySelector('#pass-heading');
-   target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'start'});
+   target.tabIndex=-1;target.focus({preventScroll:true});stepNav.scrollIntoView({block:'start'});
  }
  open.addEventListener('click',()=>{if(!open.disabled){finished=false;updateSummary();goStep(true);}});
+
+ // Step navigator shown at the top of steps 1-3. Steps 1-2 reopen a saved registration until evidence is submitted.
+ const stepNav=make('nav','wizard-steps');stepNav.setAttribute('aria-label','Registration steps');
+ const stepButtons=['Programme','Attendee details','Payment evidence','Review and confirm'].map((text,i)=>{
+   const b=make('button','wizard-step');b.type='button';b.dataset.step=String(i+1);
+   b.append(make('span','wizard-step-num',String(i+1)),make('span','wizard-step-label',text));stepNav.append(b);return b;});
+ const stepNote=make('p','wizard-steps-note','Programme and attendee details are locked after evidence is submitted.');stepNav.append(stepNote);
+ let loadedFor=null;
+ function paintSteps(current){
+   const reg=authUser?.registration, locked=(reg||payment)?.status==='pending_review';
+   const reach=[!!authUser&&!locked,!!authUser&&!locked&&!!(reg||selected&&category.value),!!(reg||payment),evidenceReady()];
+   stepButtons.forEach((b,i)=>{const here=i+1===current;b.disabled=!here&&!reach[i];
+     if(here)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+   stepNote.hidden=!locked;
+   [firstStep.querySelector('.guide-body'),panel.querySelector('.wizard-form-card'),pay.querySelector('.wizard-form-card'),reviewStep.querySelector('.wizard-form-card')][current-1].prepend(stepNav);
+ }
+ async function loadSaved(){
+   const reg=authUser?.registration;
+   if(!reg||loadedFor===reg.reference)return true;
+   try{
+     const saved=(await payApi('/api/email-demo/registration',{})).fields;
+     selected=saved.pass_type;finished=false;labelContent();category.value=saved.category;updatePrices();updateSummary();
+     form.reset();
+     for(const [name,value] of Object.entries(saved)){
+       const field=fields[name];if(!field||name==='participation')continue;
+       if(field.type==='checkbox')field.checked=!!value;else field.value=value??'';
+     }
+     fields.email.value=authUser.email;
+     syncForm();loadedFor=reg.reference;return true;
+   }catch(err){
+     if(err.message==='edit_locked'){reg.status='pending_review';paintPayment();paintSteps(3);}
+     payError.textContent=editMessage(err.message);return false;
+   }
+ }
+ stepNav.addEventListener('click',async e=>{
+   const b=e.target.closest('.wizard-step');
+   if(!b||b.disabled||b.hasAttribute('aria-current'))return;
+   const step=Number(b.dataset.step);
+   if(step===4){showReview();return;}
+   if(step===3){if(!reviewStep.hidden)backToPayment();else if(authUser?.registration)payView(authUser.registration,'');return;}
+   if(!await loadSaved())return;
+   goStep(step===2);
+ });
  close.addEventListener('click',()=>{if(!save.disabled)goStep(false);});
 
  const pay=document.querySelector('#payment-step'), payTitle=document.querySelector('#payment-title');
@@ -105,7 +150,7 @@
  function payView(data=null,secret='',setHistory=true){
    paymentEpoch++;
    payment=data;key=secret;resetEdit();
-   firstStep.hidden=true;panel.hidden=true;pay.hidden=false;emailEntry.hidden=true;
+   firstStep.hidden=true;panel.hidden=true;pay.hidden=false;emailEntry.hidden=true;reviewStep.hidden=true;
    payDetails.hidden=!data;resumeForm.hidden=!!data;
    payError.textContent='';copied.textContent='';
    resumeForm.reset();uploadForm.reset();
@@ -114,12 +159,12 @@
    privateLink.value=data&&secret?link.href:'';privateLink.type='password';
    document.querySelector('#resume-box').hidden=!secret;
    if(setHistory&&location.hash!=='#payment')history.pushState(null,'',location.pathname+location.search+'#payment');
-   paintPayment();
-   payTitle.focus({preventScroll:true});payTitle.scrollIntoView({block:'start'});
+   paintPayment();paintSteps(3);
+   payTitle.focus({preventScroll:true});stepNav.scrollIntoView({block:'start'});
  }
  function hidePayment(){
    paymentEpoch++;
-   payment=null;key='';resetEdit();pay.hidden=true;privateLink.value='';privateLink.type='password';
+   payment=null;key='';resetEdit();pay.hidden=true;reviewStep.hidden=true;privateLink.value='';privateLink.type='password';
    uploadForm.reset();resumeForm.reset();payError.textContent='';copied.textContent='';
  }
  async function payApi(route,data){
@@ -164,18 +209,69 @@
    try{await navigator.clipboard.writeText(privateLink.value);copied.textContent='Private link copied.';}
    catch{privateLink.type='text';privateLink.focus();privateLink.select();copied.textContent='Copy the selected link.';}
  });
- uploadForm.addEventListener('submit',async e=>{
-   e.preventDefault();
-   const data=payment, secret=key, epoch=paymentEpoch;
-   if(!data||data.status==='pending_review')return;
-   const field=uploadForm.elements;
-   const file=field.evidence.files[0];
-   const button=uploadForm.querySelector('button[type=submit]');
+ // Step 3 only collects the evidence; step 4 shows everything and sends it after confirmation.
+ const reviewStep=document.querySelector('#review-step'),reviewTitle=document.querySelector('#review-title');
+ const reviewError=document.querySelector('#review-error'),confirmBtn=document.querySelector('#review-confirm');
+ const MEALS={standard:'Standard',vegetarian:'Vegetarian',vegan:'Vegan',halal:'Halal',other:'Other'};
+ function evidenceFile(){
+   const file=uploadForm.elements.evidence.files[0];
+   return file&&file.size>=24&&file.size<=5*1024*1024&&/\.(pdf|jpe?g|png)$/i.test(file.name)?file:null;
+ }
+ function evidenceReady(){return !!(payment&&payment.status!=='pending_review'&&evidenceFile()&&uploadForm.checkValidity());}
+ function fillList(list,rows){
+   list.replaceChildren();
+   for(const [label,value] of rows){const row=make('div');row.append(make('dt','',label),make('dd','',value||'—'));list.append(row);}
+ }
+ async function showReview(){
    payError.textContent='';
-   if(!file||file.size<24||file.size>5*1024*1024||!/\.(pdf|jpe?g|png)$/i.test(file.name)){
-     payError.textContent=payErrorText('invalid_evidence');return;
+   if(!payment||payment.status==='pending_review')return;
+   if(!evidenceFile()){payError.textContent=payErrorText('invalid_evidence');return;}
+   if(!uploadForm.reportValidity())return;
+   const epoch=paymentEpoch,field=uploadForm.elements,file=evidenceFile();
+   let saved=null;
+   if(authUser?.registration?.reference===payment.reference){
+     try{saved=(await payApi('/api/email-demo/registration',{})).fields;}
+     catch(err){if(err.message==='edit_locked'){await refreshPayment();return;}}
    }
-   button.disabled=true;
+   if(epoch!==paymentEpoch)return;
+   const pass=PASSES.find(p=>p.id===payment.pass_type);
+   fillList(document.querySelector('#review-programme'),[
+     ['Registration reference',payment.reference],['Programme',pass?.title],['Dates',pass?.date],
+     ...(saved?[['Organisation type',CATEGORIES[saved.category]]]:[]),['Draft fee',amt(payment.fee_draft)]]);
+   document.querySelector('#review-attendee-block').hidden=!saved;
+   if(saved)fillList(document.querySelector('#review-attendee'),[
+     ['Name',[saved.first_name,saved.last_name].filter(Boolean).join(' ')],['Badge name',saved.badge_name],
+     ['Email',authUser.email],['Phone',saved.phone],['Country',saved.country],
+     ['Organisation / institution',saved.affiliation],['Job title / programme',saved.job_title],
+     ['Meal preference',saved.meal_preference==='other'?'Other: '+(saved.dietary_other||''):MEALS[saved.meal_preference]],
+     ['Allergy or accessibility details',saved.allergen||saved.access_support?'Provided':'None'],
+     ['Receipt requested',saved.receipt_requested?'Yes':'No']]);
+   const when=field.transferred_at.value.replace('T',' ');
+   fillList(document.querySelector('#review-evidence'),[
+     ['Transfer date and time',when+' (Thailand time)'],['File',file.name+' · '+(file.size<1024*1024?Math.max(1,Math.round(file.size/1024))+' KB':(file.size/1024/1024).toFixed(1)+' MB')],
+     ['Sample file confirmed','Yes']]);
+   reviewError.textContent='';
+   pay.hidden=true;reviewStep.hidden=false;paintSteps(4);
+   reviewTitle.focus({preventScroll:true});stepNav.scrollIntoView({block:'start'});
+ }
+ function backToPayment(){
+   reviewStep.hidden=true;pay.hidden=false;paintSteps(3);
+   payTitle.focus({preventScroll:true});stepNav.scrollIntoView({block:'start'});
+ }
+ async function refreshPayment(){
+   const data=payment,secret=key,epoch=paymentEpoch;
+   try{
+     const newest=await payApi('/api/registration-status',secret?{reference:data.reference,resume_key:secret}:{reference:data.reference});
+     if(epoch===paymentEpoch){if(authUser?.registration)authUser.registration=newest;payView(newest,secret,false);}
+   }catch{if(epoch===paymentEpoch)payError.textContent=payErrorText('offline');}
+ }
+ uploadForm.addEventListener('submit',e=>{e.preventDefault();showReview();});
+ uploadForm.addEventListener('change',()=>{if(payment)paintSteps(3);});
+ document.querySelector('#review-back').addEventListener('click',backToPayment);
+ confirmBtn.addEventListener('click',async()=>{
+   const data=payment, secret=key, epoch=paymentEpoch, field=uploadForm.elements, file=evidenceFile();
+   if(!data||data.status==='pending_review'||!file)return;
+   reviewError.textContent='';confirmBtn.disabled=true;
    try{
      const attachment=await new Promise((resolve,reject)=>{
        const reader=new FileReader();
@@ -184,15 +280,16 @@
      });
      const result=await payApi('/api/payment-evidence',{reference:data.reference,resume_key:secret,attachment,
        transferred_at:field.transferred_at.value,sample_ack:field.sample_ack.checked});
-     if(epoch===paymentEpoch){payView(result,secret,false);document.querySelector('#evidence-confirmed').scrollIntoView({block:'nearest'});}
+     if(epoch===paymentEpoch){
+       if(authUser?.registration)authUser.registration=result;
+       payView(result,secret,false);document.querySelector('#evidence-confirmed').scrollIntoView({block:'nearest'});
+     }
    }catch(err){
      if(epoch===paymentEpoch){
-       if(err.message==='evidence_exists'){
-         try{const newest=await payApi('/api/registration-status',{reference:data.reference,resume_key:secret});if(epoch===paymentEpoch)payView(newest,secret,false);}
-         catch{if(epoch===paymentEpoch)payError.textContent=payErrorText('offline');}
-       }else{payError.textContent=payErrorText(err.message);}
+       if(err.message==='evidence_exists')await refreshPayment();
+       else reviewError.textContent=payErrorText(err.message);
      }
-   }finally{button.disabled=false;}
+   }finally{confirmBtn.disabled=false;}
  });
 
 
@@ -238,7 +335,8 @@
    edit_locked:'Your evidence has been submitted. Self-service editing is locked.',
    invalid_fields:'Check the format and length of the values entered.',
    required_fields:'Complete all required fields.',
-   signin_required:'Sign in again using the same email address.'
+   signin_required:'Sign in again using the same email address.',
+   not_found:'The preview server is out of date. Close start-preview.cmd and open it again.'
  };
  function editMessage(err){return(editMsg[err]||authMessages.offline);}
  function resetEdit(){
@@ -321,9 +419,15 @@
    try{await payApi('/api/email-demo/signout',{});}
    catch{payError.textContent=authMessage('offline');return;}
    authEpoch++;setAccount(null);form.reset();authForm.reset();inbox.hidden=true;emailLink.removeAttribute('href');
-   selected=defaultPass;finished=false;labelContent();history.replaceState(null,'',location.pathname+location.search);openEmailGate();
+   selected=defaultPass;finished=false;loadedFor=null;labelContent();history.replaceState(null,'',location.pathname+location.search);openEmailGate();
  });
- addEventListener('popstate',()=>{if(applyPaymentHash())return;if(authUser)authLanding(authUser);else openEmailGate();});
+ addEventListener('popstate',()=>{
+   const reg=authUser?.registration;
+   if(location.hash==='#payment'&&reg){payView(reg,'',false);return;}
+   if(applyPaymentHash())return;
+   if(reg&&loadedFor===reg.reference){goStep(location.hash==='#details',false);return;}
+   if(authUser)authLanding(authUser);else openEmailGate();
+ });
 
 const helpCopy={"category":"Select the government, private-sector or student category used for your registration fee.","programme":"Choose one programme: workshops on 27–28 April, conference on 29–30 April, or both on 27–30 April.","first_name":"Enter your given name as it should appear in the register. Omit the title and surname.","last_name":"Enter the surname you use for registration.","badge_name":"Leave blank to use your registered name. Fill this only if you want a different name on your badge.","email":"Enter a contact email. This prototype does not send messages.","phone":"Enter a phone number where we can reach you during the event. Include the country code for international numbers.","country":"Enter your country, e.g. Thailand. Do not enter a passport number.","affiliation":"Enter the full organisation or university name. Use Independent if not affiliated.","job_title":"Enter your job title or programme, e.g. Data Analyst or MSc Health Informatics.","participation":"Choose Presenter only if you have submitted or were invited to present. This does not submit an abstract.","abstract_reference":"Enter the reference from the abstract system, if available.","workshop_level":"Used to plan workshop activities, not to determine eligibility.","receipt_requested":"Select if you need reimbursement paperwork. No tax ID or address is collected now.","meal_preference":"Choose your meal preference. Use the separate allergen field for food allergies.","dietary_other":"Describe your meal preference briefly. Do not include medical information.","sensitive_consent":"Optional. Select only if you want your allergy or accessibility details to be stored.","allergen":"List items to avoid, e.g. peanuts or shrimp. No medical certificate is needed.","access_support":"Describe accommodations, such as step-free access or front-row seating, without disclosing a diagnosis.","notice_ack":"Acknowledge that the sample registration will be saved on this computer. This is not a live application."};
  const helpWidgets=[];
@@ -393,8 +497,8 @@ if(container){container.append(btn);container.parentElement.append(note);}
      const response=await fetch('/api/registrations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
      const result=await response.json();
      if(!response.ok){if(result.error==='signin_required'||result.error==='signin_email_mismatch'){setAccount(null);openEmailGate();authError.textContent=authMessage(result.error);}else error.textContent=(messages[result.error]||messages.network);return;}
-     if(!result.resume_key){error.textContent=messages.network;return;}
-     form.reset();if(authUser)authUser.registration=result;payView(result,result.resume_key);
+     if(!result.resume_key&&!result.updated){error.textContent=messages.network;return;}
+     form.reset();loadedFor=null;if(authUser)authUser.registration=result;payView(result,result.resume_key||'');
    }catch(_){error.textContent=messages.network;}
    finally{save.disabled=false;}
  });

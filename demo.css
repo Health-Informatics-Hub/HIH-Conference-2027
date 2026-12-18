@@ -1,0 +1,4 @@
+.demo-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:8px 16px;background:#fff4d6;border-bottom:1px solid #e3c56b;color:#4a3800;font-size:.92rem;line-height:1.4;text-align:center}
+.demo-banner p{margin:0}
+.demo-banner button{border:1px solid #b8932c;background:#fff;color:#4a3800;border-radius:6px;padding:4px 10px;font:inherit;font-weight:700;cursor:pointer}
+.demo-banner button:hover{background:#fbe7a8}
