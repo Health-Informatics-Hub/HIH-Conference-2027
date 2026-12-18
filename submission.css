@@ -27,3 +27,8 @@
 #submit-status{margin-top:14px;font-weight:700;overflow-wrap:anywhere}
 #submit-status[data-error="1"]{color:#9b2f1c}
 @media(max-width:740px){.submission-layout,.submission-grid{grid-template-columns:1fr}.submission-layout{gap:14px}}
+
+/* Match the registration route cards. */
+.submission-aside a{background:#fff;border:1px solid #cddcf0;border-top:3px solid #b95a24;border-radius:7px;box-shadow:0 8px 24px #102c570d}
+.submission-aside a:hover,.submission-aside a:focus-visible{border-color:#b95a24;background:#fff4ea}
+.submission-aside a:focus-visible{outline:2px solid #16438b;outline-offset:2px}
