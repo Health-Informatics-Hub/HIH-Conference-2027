@@ -45,3 +45,36 @@
   border-radius:0;clip-path:var(--hih-card-shape);
 }
 .submission-aside a:focus-visible{outline:none;box-shadow:inset 0 0 0 3px #2261aa}
+
+
+/* Registration choices: even gold edges, with a heavier diagonal at each cut. */
+.registration-page .entry-card,
+.registration-page .pass-card .pass-content,
+.submission-aside a{
+  --hih-gold-frame:#b08a3c;
+  --hih-gold-edge-width:2px;
+  --hih-gold-bevel-width:4px;
+  position:relative;
+  border:var(--hih-gold-edge-width) solid var(--hih-gold-frame);
+}
+.registration-page .entry-card:is(:hover,:focus-visible),
+.registration-page .pass-card:hover .pass-content,
+.registration-page .pass-card input:checked+.pass-content,
+.submission-aside a:is(:hover,:focus-visible){
+  border-color:var(--hih-gold-frame);
+}
+.registration-page .pass-card input:checked+.pass-content{box-shadow:none}
+.registration-page .pass-card input:focus-visible+.pass-content{box-shadow:inset 0 0 0 3px #2261aa}
+.registration-page .entry-card::after,
+.registration-page .pass-card .pass-content::after,
+.submission-aside a::after{
+  content:"";
+  position:absolute;
+  inset:calc(-1 * var(--hih-gold-edge-width));
+  pointer-events:none;
+  background:
+    linear-gradient(to top right,transparent calc(50% - var(--hih-gold-bevel-width)),var(--hih-gold-frame) 0)
+      right top / var(--hih-card-cut) var(--hih-card-cut) no-repeat,
+    linear-gradient(to bottom left,transparent calc(50% - var(--hih-gold-bevel-width)),var(--hih-gold-frame) 0)
+      left bottom / var(--hih-card-cut) var(--hih-card-cut) no-repeat;
+}
