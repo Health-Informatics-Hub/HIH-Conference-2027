@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Operations Console | HIH 2027</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="admin.css"><script src="admin.js" defer></script><link rel="stylesheet" href="hih-cards.css?v=frame38"></head>
+<body class="admin-page"><header class="ops-head"><a href="index.html" class="brand"><img class="brand-mark" src="assets/hih-logo.png" alt="" width="48" height="43"><span>Health Informatics Hub<small>EVENT OPERATIONS · HIH 2027</small></span></a><button id="signout" type="button" hidden>Sign out</button></header>
+<main class="ops-wrap"><section class="ops-hero"><p>HIH INTERNATIONAL CONFERENCE 2027</p><h1>Operations Console</h1><div>Review registrations, payment evidence and competition entries.</div></section>
+<p class="ops-banner">Local preview only. Use sample records. Decisions are internal and do not send emails, issue receipts or trigger payments.</p>
+<p id="message" role="status" aria-live="polite"></p>
+<section id="login" class="ops-card" hidden><h2>Administrator sign-in</h2><p id="setup" hidden>Set your password from the project folder: <code>python -B server.py admin-setup</code></p>
+<form id="login-form"><label for="password">Local admin password</label><div class="ops-actions"><input id="password" type="password" required autocomplete="current-password" maxlength="256"><button type="submit">Sign in</button></div></form></section>
+<section id="dashboard" hidden aria-label="Review dashboard">
+<nav class="ops-tabs" aria-label="Review queues"><button id="attendees" aria-pressed="true">Attendees &amp; payments</button><button id="entries" aria-pressed="false">Competition entries</button></nav>
+<div id="counts" class="ops-counts" aria-label="Queues by status"></div>
+<section class="ops-card ops-work"><div class="ops-tools"><form id="filters"><label>Search records<input id="search" type="search" placeholder="Name, email, institution or reference" maxlength="160"></label><label>Status<select id="state"></select></label><button type="submit">Search</button></form><button id="export" type="button" class="ops-alt">Export filtered CSV</button></div>
+<div class="ops-table"><table><caption class="sr-only">Review queue</caption><thead><tr><th scope="col">Applicant</th><th scope="col">Programme / track</th><th scope="col">Status</th><th scope="col">Submitted</th><th scope="col">Details</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="ops-page"><p id="result-count" aria-live="polite"></p><div class="ops-actions"><button id="prev" class="ops-alt">Previous</button><button id="next" class="ops-alt">Next</button></div></div></section>
+</section></main>
+<dialog id="detail" aria-labelledby="detail-title"><div class="ops-dialog-head"><div><p id="detail-ref"></p><h2 id="detail-title">Record details</h2></div><form method="dialog"><button class="ops-alt" aria-label="Close record">Close</button></form></div>
+<div class="ops-dialog-body"><p id="detail-message" role="status" aria-live="polite"></p><dl id="fields"></dl><div id="material" class="ops-actions"></div>
+<form id="review" hidden><h3>Record an internal decision</h3><label>Decision<select id="decision" required></select></label><label>Internal note<textarea id="note" maxlength="1000" rows="3" placeholder="For follow-up or not selected, explain why."></textarea></label><button type="submit">Save decision</button></form>
+<section><h3>Review history</h3><ol id="history"></ol></section></div></dialog></body></html>

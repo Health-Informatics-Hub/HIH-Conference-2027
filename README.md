@@ -43,4 +43,17 @@ Confirm portrait reuse permissions before public deployment.
 
 ### Presentation submissions (local preview)
 
-Open submit.html through the loopback server. It reuses demo email sign-in but saves separately from attendee registration. Use E-poster (PDF) or 3-Minute Talk (PDF/PPTX), or an HTTPS view link; max 8 MiB. Only use sample data. Uploads are stored privately in SQLite outside the web folder. An EP-/3MT- reference acknowledges local receipt, not acceptance. No mail, review workflow, public access or payment is enabled. Confirm formats, deadline, file scanning, reviewer permissions and retention before any live call.
+Open submit.html through the loopback server. It reuses demo email sign-in but saves separately from attendee registration. Use E-poster (PDF) or 3-Minute Talk (PDF/PPTX), or an HTTPS view link; max 8 MiB. Only use sample data. Uploads are stored privately in SQLite outside the web folder. An EP-/3MT- reference acknowledges local receipt, not acceptance. No mail, public access or payment is enabled. Local administrators can record an internal decision. Confirm formats, deadline, file scanning, reviewer permissions and retention before any live call.
+
+
+## Local operations console
+
+1. In the project folder, run **python -B server.py admin-setup**. Set and confirm a unique password of at least 14 characters. It is not stored as plaintext. Running setup again signs out all previous admin sessions.
+2. Start the server with **python -B server.py** and open http://127.0.0.1:8765/admin.html. Sign in with the password you just set. Participant demo sessions cannot use admin APIs.
+3. Choose Attendees & payments or Competition entries. Search by reference, name, email, institution or competition title. Select a status card to filter and Open for details. Download files only on an approved workstation. Submitted URLs are never fetched by the server.
+4. Save a decision with an internal note. Follow-up and not selected require a note; payment cannot be confirmed without uploaded evidence. Decisions are logged and are not emailed or displayed to applicants. They do not initiate payments or any automatic acceptance.
+5. Export filtered CSV includes contact details and operational status, but not private support/allergy data, internal notes, abstracts, presentations or slips. Keep exports restricted. **python -B server.py backup** makes a consistent private SQLite snapshot beside the local database, checks integrity and invalidates copied sessions and old direct resume links in the snapshot. Backups contain full participant records, evidence and files. Protect them and never commit them.
+
+This is a single local admin, not a production roles/identity system. Before live use add named staff accounts and role separation, MFA, TLS, a production application server, encrypted managed backups and tested restore, private file storage and malware scanning, retention controls, and an approved notification process.
+
+Institution name references: https://www.nst.re.kr/eng/contents.do?key=159, https://www.cra.ac.th/en/about, https://bdi.or.th/en/about-bdi/, https://www.psu.ac.th/en/ and https://eng.nhso.go.th/about-us.

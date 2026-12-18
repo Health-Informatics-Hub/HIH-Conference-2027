@@ -1,0 +1,28 @@
+/* Shared agenda-style card shape across the conference site. */
+:root{--hih-card-cut:14px;--hih-card-edge:#cbdaf0;--hih-card-accent:#b85319;--hih-card-gold:#c5a45e;
+--hih-card-shape:polygon(0 0,calc(100% - var(--hih-card-cut)) 0,100% var(--hih-card-cut),100% 100%,var(--hih-card-cut) 100%,0 calc(100% - var(--hih-card-cut)))}
+.hih-motion-home #program .days button,.hih-motion-home #program .schedule,
+:is(.entry-card,.speaker-card,.wizard-form-card,.payment-card,.resume-box,.pass-summary,.submission-card,.submission-aside,.ops-card,.ops-counts button,.ops-hero,.bio-topic-box),
+.registration-page .pass-card .pass-content,.hih-motion-home #about .hub-identity,.hih-motion-home #about .mission-grid article,
+.hih-motion-home #faq details{border-radius:0;clip-path:var(--hih-card-shape)}
+.hih-motion-home #program .days button[aria-pressed=true],.ops-counts button[aria-pressed=true]{border-color:var(--hih-card-gold)}
+:is(.entry-card,.wizard-form-card,.payment-card,.submission-card,.submission-aside,.ops-card),
+.registration-page .pass-card .pass-content,.hih-motion-home #about .mission-grid article,.hih-motion-home #faq details{
+  border:1px solid var(--hih-card-edge);border-top:3px solid var(--hih-card-accent)
+}
+.entry-card:is(:hover,:focus-visible){border-color:var(--hih-card-accent);background:#fff9f1}
+:is(.entry-card,.ops-counts button):focus-visible,#program .days button:focus-visible{
+  outline:none;box-shadow:inset 0 0 0 3px #2261aa
+}
+#program .days button[aria-pressed=true]:focus-visible,.ops-counts button[aria-pressed=true]:focus-visible{
+  box-shadow:inset 0 0 0 3px #fff1bf
+}
+.registration-page .pass-card input:focus-visible+.pass-content{
+  outline:none;box-shadow:inset 0 0 0 3px #2261aa
+}
+@media(max-width:520px){:root{--hih-card-cut:10px}}
+
+.speaker-delegation-head .speaker-delegation-meta,.speaker-card .speaker-org,.agenda-session-lead{
+  min-width:0;white-space:normal;overflow-wrap:anywhere
+}
+#program .agenda-session-title{border-radius:0;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}

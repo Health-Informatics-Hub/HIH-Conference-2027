@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """HIH 2027 local registration prototype. Run on loopback only."""
 import argparse
+import admin_console
 import base64
 import binascii
 import hashlib
@@ -63,7 +64,7 @@ CREATE TABLE IF NOT EXISTS payment_evidence (
 
 """
 PUBLIC = {"index.html","register.html","styles.css","registration.css","application.css",
-          "app.js","program.js","i18n.js","packages.js","abstract-example.txt","submit.html","submission.css","submission.js"}
+          "app.js","program.js","i18n.js","packages.js","abstract-example.txt","submit.html","submission.css","submission.js","admin.html","admin.css","admin.js","hih-cards.css"}
 ASSETS = {".html",".css",".js",".png",".jpg",".jpeg",".webp",".svg",".woff2",".mp4",".ico",".txt"}
 FIELDS = {"first_name":90,"last_name":90,"badge_name":100,"email":160,"phone":40,
           "affiliation":180,"job_title":100,"country":80,"abstract_reference":40,
@@ -83,7 +84,8 @@ def db_open(path):
 def init(path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(db_open(path)) as db:
-        db.executescript(SCHEMA + AUTH_SQL + PRESENTATION_SCHEMA)
+        db.execute("PRAGMA journal_mode=WAL")
+        db.executescript(SCHEMA + AUTH_SQL + PRESENTATION_SCHEMA + admin_console.SCHEMA)
 
 def sanitise(raw):
     if not isinstance(raw, dict):
@@ -393,6 +395,11 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("X-Content-Type-Options","nosniff")
         self.send_header("Referrer-Policy","no-referrer")
         self.send_header("Cache-Control","no-store")
+        if urlsplit(self.path).path=="/admin.html" or self.path.startswith("/api/admin/"):
+            self.send_header("Content-Security-Policy",
+                             "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+                             "font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+            self.send_header("X-Frame-Options","DENY")
         super().end_headers()
 
     def json_response(self,status,payload,cookie=None):
@@ -430,13 +437,16 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if urlsplit(self.path).path=="/api/health" and self.host_ok():
-            self.json_response(200,{"service":"hih-registration-local","payment_evidence":True,"email_demo":True,"edit_registration":True,"presentation_submissions":True})
+            self.json_response(200,{"service":"hih-registration-local","payment_evidence":True,"email_demo":True,"edit_registration":True,"presentation_submissions":True,"admin_console":True})
             return
         super().do_GET()
 
 
     def do_POST(self):
         route=urlsplit(self.path).path
+        if route.startswith("/api/admin/"):
+            self.admin_post(route.rsplit("/",1)[-1])
+            return
         if route not in {"/api/registrations", "/api/registration-status", "/api/payment-evidence", "/api/email-demo/request", "/api/email-demo/verify", "/api/email-demo/session", "/api/email-demo/signout", "/api/email-demo/edit", "/api/presentations", "/api/presentations/list"}:
             self.json_response(404,{"error":"not_found"})
             return
@@ -498,6 +508,49 @@ class Handler(SimpleHTTPRequestHandler):
             self.json_response(200 if route.startswith("/api/email-demo/") or route in {"/api/registration-status","/api/presentations/list"} else 201,result,cookie)
 
 
+    def admin_post(self,action):
+        if (not self.host_ok() or self.headers.get("Origin") != "http://"+self.headers.get("Host","")
+                or self.headers.get_content_type()!="application/json"):
+            self.json_response(403,{"error":"Same-origin admin access required."})
+            return
+        try:
+            size=int(self.headers.get("Content-Length","0"))
+            if not 0<size<=8192:
+                raise admin_console.AdminError(413,"Invalid request size.")
+            raw=json.loads(self.rfile.read(size))
+            with closing(db_open(self.server.reg_path)) as db:
+                result,cookie=admin_console.dispatch(db,self.headers,action,raw)
+        except admin_console.AdminError as error:
+            self.json_response(error.status,{"error":str(error)})
+            return
+        except (ValueError,UnicodeError):
+            self.json_response(400,{"error":"Invalid request."})
+            return
+        except sqlite3.Error:
+            self.json_response(503,{"error":"The database is busy. Try again."})
+            return
+        if action in {"export","download"}:
+            if action=="export":
+                fields,rows=result
+                fp=io.StringIO(newline="")
+                writer=csv.writer(fp)
+                writer.writerow(fields)
+                writer.writerows([excel_safe(v) for v in row] for row in rows)
+                payload=fp.getvalue().encode("utf-8-sig")
+                filename="HIH-"+raw["kind"]+".csv"
+                content_type="text/csv; charset=utf-8"
+            else:
+                filename,payload=result
+                content_type="application/octet-stream"
+            self.send_response(200)
+            self.send_header("Content-Disposition",f'attachment; filename="{filename}"')
+            self.send_header("Content-Type",content_type)
+            self.send_header("Content-Length",str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+        self.json_response(200,result,cookie)
+
     def log_request(self, code="-", size="-"):
         pass
 
@@ -511,7 +564,7 @@ def excel_safe(v):
 
 def main():
     cli=argparse.ArgumentParser()
-    cli.add_argument("mode",nargs="?",default="serve",choices=("serve","count","export"))
+    cli.add_argument("mode",nargs="?",default="serve",choices=("serve","count","export","admin-setup","backup"))
     cli.add_argument("--port",type=int,default=8765)
     cli.add_argument("--db",type=Path,default=DB)
     args=cli.parse_args()
@@ -519,7 +572,29 @@ def main():
     if path.is_relative_to(ROOT):
         cli.error("The database must stay outside the web folder.")
     init(path)
-    if args.mode=="count":
+    if args.mode=="admin-setup":
+        admin_console.configure(db_open,path)
+    elif args.mode=="backup":
+        # The backup API includes committed WAL data and produces a consistent copy.
+        dest=path.parent/("private-backup-"+datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")+".sqlite3")
+        with dest.open("xb"):
+            pass
+        with closing(db_open(path)) as src, closing(sqlite3.connect(dest)) as snapshot:
+            src.backup(snapshot)
+            snapshot.execute("DELETE FROM admin_sessions")
+            snapshot.execute("DELETE FROM email_demo_sessions")
+            snapshot.execute("DELETE FROM email_demo_tokens")
+            snapshot.execute("DELETE FROM resume_access")
+            snapshot.commit()
+            # Preserve the rows required for recovery, but invalidate old direct links.
+            snapshot.executemany("INSERT INTO resume_access VALUES (?,?)",
+                [(row[0],token_digest(secrets.token_urlsafe(32))) for row in
+                 snapshot.execute("SELECT id FROM registrations").fetchall()])
+            snapshot.commit()
+            if snapshot.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise SystemExit("Backup integrity check failed.")
+        print(dest)
+    elif args.mode=="count":
         with closing(db_open(path)) as db:
             print(db.execute("SELECT COUNT(*) FROM registrations").fetchone()[0])
     elif args.mode=="export":
