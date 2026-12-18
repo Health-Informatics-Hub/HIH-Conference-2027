@@ -7,9 +7,10 @@
 .hih-motion-home #faq details{border-radius:0;clip-path:var(--hih-card-shape)}
 .hih-motion-home #program .days button[aria-pressed=true],.ops-counts button[aria-pressed=true]{border-color:var(--hih-card-gold)}
 :is(.entry-card,.wizard-form-card,.payment-card,.ops-card),
-.registration-page .pass-card .pass-content,.hih-motion-home #about .mission-grid article,.hih-motion-home #faq details{
+.registration-page .pass-card .pass-content,.hih-motion-home #faq details{
   border:1px solid var(--hih-card-edge);border-top:3px solid var(--hih-card-accent)
 }
+.hih-motion-home #about .mission-grid article{border:1px solid var(--hih-card-edge)}
 .entry-card:is(:hover,:focus-visible){border-color:var(--hih-card-accent);background:#fff9f1}
 :is(.entry-card,.ops-counts button):focus-visible,#program .days button:focus-visible{
   outline:none;box-shadow:inset 0 0 0 3px #2261aa
