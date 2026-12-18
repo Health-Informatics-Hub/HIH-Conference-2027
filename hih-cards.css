@@ -26,3 +26,22 @@
   min-width:0;white-space:normal;overflow-wrap:anywhere
 }
 #program .agenda-session-title{border-radius:0;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
+
+/* Squared, monochrome CRA-orange pictograms; no emoji glyphs. */
+.entry-icon,#program .agenda-day-icon,#program [aria-pressed="true"] .agenda-day-icon,
+#program .agenda-session-mark,#program .agenda-panel-icon,#about .mission-card-top svg{
+  border-radius:1px;
+}
+.entry-icon,#program .agenda-day-icon,#program .agenda-session-mark,#about .mission-card-top svg{
+  background:#fff3e7;
+}
+#program [aria-pressed="true"] .agenda-day-icon,#program .agenda-panel-icon{
+  background:#ed782325;
+}
+#program .agenda-icon,.entry-icon svg,#about .mission-card-top svg{
+  stroke-linecap:square;stroke-linejoin:miter;
+}
+.submission-aside a,.registration-page .guide-options article,.registration-page .guide-cta{
+  border-radius:0;clip-path:var(--hih-card-shape);
+}
+.submission-aside a:focus-visible{outline:none;box-shadow:inset 0 0 0 3px #2261aa}
