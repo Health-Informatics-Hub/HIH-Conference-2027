@@ -1,0 +1,31 @@
+/* Keep a compact glyph with a larger keyboard/touch target. */
+.field-help-button,.field-help-row>.field-help-button,.field-tip-row>.field-help-button{
+  --hih-help-size:24px;
+  width:var(--hih-help-size);height:var(--hih-help-size);min-width:var(--hih-help-size);
+  min-height:var(--hih-help-size);flex:0 0 var(--hih-help-size);position:relative;
+  display:inline-grid;place-items:center;isolation:isolate;
+  vertical-align:middle;margin:0;padding:0;border:0;border-radius:50%;
+  background:transparent;color:#164582;font:800 12px/1 system-ui,sans-serif;cursor:pointer;
+}
+.field-help-button::before{
+  content:"";position:absolute;inset:3px;z-index:-1;border-radius:50%;
+  background:#edf4ff;border:1px solid #a2b9dc;
+}
+.field-help-button:is(:hover,[aria-expanded=true]){background:transparent;color:white}
+.field-help-button:is(:hover,[aria-expanded=true])::before{background:#214e92;border-color:#214e92}
+.field-help-button:focus-visible{outline:2px solid #245ab0;outline-offset:1px}
+.field-help-row,.field-tip-row{display:flex;align-items:center;justify-content:flex-start;gap:4px;min-height:24px}
+.field-tip-row>label,.registration-page .field-help-inline>.field-help-row>label.pass-category{
+  width:auto;min-width:0;max-width:none;margin:0;padding:0;
+}
+.registration-page .field-help-inline>.field-help-row>label{flex:0 1 auto}
+.registration-page .guide-legend .field-help-button{margin-inline-start:4px}
+.field-tip-field{min-width:0;display:grid;gap:4px}
+.field-tip-field[hidden]{display:none!important}
+.submission-card .field-tip-field .field-tip-row>label{display:inline}
+.field-tip-row>.submission-radio{display:flex}
+.field-tip-dialog{width:min(480px,calc(100% - 28px));padding:0;border:1px solid #bed3f8;border-top:3px solid #2053ae;border-radius:10px}
+.field-tip-dialog::backdrop{background:#081b4890}
+.field-tip-body{padding:20px;display:grid;gap:12px}
+.field-tip-body h3,.field-tip-body p{margin:0}
+.field-tip-body button{justify-self:end}

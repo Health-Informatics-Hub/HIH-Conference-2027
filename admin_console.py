@@ -175,9 +175,9 @@ def dispatch(db,headers,action,raw):
         table=TABLES[kind]
         current=db.execute(f"SELECT note,updated_at FROM {table} WHERE reference=?",(ref,)).fetchone()
         if kind=="entries":
-            extra=db.execute("""SELECT p.abstract,p.coauthors,p.keywords,p.filename,p.material_url,d.phone,d.job_title
+            extra=db.execute("""SELECT p.abstract,p.coauthors,p.keywords,p.filename,p.material_url,d.phone,d.job_title,s.badge_name,s.receipt_requested
                 FROM presentation_submissions p LEFT JOIN presentation_applicant_details d ON d.reference=p.reference
-                WHERE p.reference=?""",(ref,)).fetchone()
+                LEFT JOIN presentation_support s ON s.reference=p.reference WHERE p.reference=?""",(ref,)).fetchone()
         else:
             extra=db.execute("SELECT phone,badge_name,job_title,country,receipt_requested FROM registrations WHERE id=?",(ref,)).fetchone()
         audit=db.execute("SELECT state,note,changed_at FROM admin_audit WHERE kind=? AND reference=? AND state NOT IN ('downloaded') ORDER BY event_id DESC LIMIT 20",(kind,ref))

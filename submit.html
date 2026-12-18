@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Competition entry | HIH 2027</title>
-<link rel="icon" href="assets/hih-logo.png" type="image/png"><link rel="stylesheet" href="styles.css?v=motion30"><link rel="stylesheet" href="submission.css?v=profile42"><script defer src="submission.js?v=profile42"></script>
-<link rel="stylesheet" href="hih-cards.css?v=gold41"></head>
+<link rel="icon" href="assets/hih-logo.png" type="image/png"><link rel="stylesheet" href="styles.css?v=motion30"><link rel="stylesheet" href="submission.css?v=profile42"><script defer src="submission.js?v=logistics44"></script>
+<link rel="stylesheet" href="hih-cards.css?v=gold41"><link rel="stylesheet" href="field-help.css?v=compact43"><script defer src="field-help.js?v=logistics44"></script></head>
 <body class="submission-page">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head"><div class="wrap bar"><a class="brand" href="index.html"><img class="brand-mark" src="assets/hih-logo.png" alt="" width="48" height="43"><span>Health Informatics Hub<small>CHULABHORN ROYAL ACADEMY</small></span></a><a class="button outline" href="register.html">Attendee registration</a></div></header>
@@ -21,15 +21,31 @@
 <form id="present-form">
 <fieldset class="presenter-profile">
 <legend>Presenter information</legend>
-<p class="submission-note">Required for both competition tracks. You can update any pre-filled details before saving. Your signed-in email will be used for this entry.</p>
+<p class="submission-note">Required for both competition tracks. You can update any pre-filled details before saving. Your contact email is the address you signed in with.</p>
 <div class="submission-grid">
 <label>Presenter's full name<input name="presenter" maxlength="120" autocomplete="name" required></label>
+<label>Badge name (optional)<input name="badge_name" maxlength="100"></label>
+<label>Contact email<input name="email" type="email" autocomplete="email" maxlength="160" readonly required></label>
 <label>Organisation or university<input name="affiliation" maxlength="180" autocomplete="organization" required></label>
 <label>Applicant category<select name="category" required><option value="">Select a category</option><option value="government">Government</option><option value="private">General public / private sector</option><option value="student">Student</option></select></label>
 <label>Job title or programme of study (optional)<input name="job_title" maxlength="100" autocomplete="organization-title"></label>
 <label>Phone number<input name="phone" type="tel" maxlength="40" autocomplete="tel" placeholder="+66 …" required></label>
 <label>Country<input name="country" maxlength="80" autocomplete="country-name" required></label>
 </div></fieldset>
+<fieldset class="presenter-profile">
+<legend>Meals and accessibility (optional)</legend>
+<p class="submission-note">For event arrangements only. Leave these fields blank if you do not need any adjustments. Use sample information only in this preview.</p>
+<div class="submission-grid">
+<label>Meal preference<select name="meal_preference"><option value="">Not specified</option><option value="standard">Standard</option><option value="vegetarian">Vegetarian</option><option value="vegan">Vegan</option><option value="halal">Halal</option><option value="other">Other</option></select></label>
+<div id="submission-dietary" hidden><label>Other meal preference<textarea name="dietary_other" rows="2" maxlength="160" disabled></textarea></label></div>
+</div>
+<label class="submission-radio"><input type="checkbox" name="sensitive_consent">I explicitly agree to store the food allergy or accessibility details I choose to provide for event arrangements in this local preview.</label>
+<div id="submission-support" class="submission-grid" hidden>
+<label>Food allergens or ingredients to avoid<textarea name="allergen" rows="2" maxlength="240" disabled></textarea></label>
+<label>Accessibility needs<textarea name="access_support" rows="2" maxlength="260" disabled></textarea></label>
+</div>
+</fieldset>
+<label class="submission-radio"><input type="checkbox" name="receipt_requested">I may need a receipt or reimbursement document if I register to attend separately.</label>
 <h2 id="submit-track-title">Competition entry details</h2>
 <label>Competition track<select name="track" required><option value="">Select a track</option><option value="eposter">E-poster</option><option value="talk">3-Minute Talk</option></select></label>
 <label>Presentation title<input name="title" maxlength="220" required></label>

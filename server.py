@@ -64,7 +64,7 @@ CREATE TABLE IF NOT EXISTS payment_evidence (
 
 """
 PUBLIC = {"index.html","register.html","styles.css","registration.css","application.css",
-          "app.js","program.js","i18n.js","packages.js","abstract-example.txt","submit.html","submission.css","submission.js","admin.html","admin.css","admin.js","hih-cards.css"}
+          "app.js","program.js","i18n.js","packages.js","abstract-example.txt","submit.html","submission.css","submission.js","admin.html","admin.css","admin.js","hih-cards.css","field-help.js","field-help.css"}
 ASSETS = {".html",".css",".js",".png",".jpg",".jpeg",".webp",".svg",".woff2",".mp4",".ico",".txt"}
 FIELDS = {"first_name":90,"last_name":90,"badge_name":100,"email":160,"phone":40,
           "affiliation":180,"job_title":100,"country":80,"abstract_reference":40,
@@ -329,6 +329,11 @@ CREATE TABLE IF NOT EXISTS presentation_applicant_details (
  category TEXT NOT NULL CHECK(category IN ('government','private','student')),
  phone TEXT NOT NULL, country TEXT NOT NULL, job_title TEXT
 );
+CREATE TABLE IF NOT EXISTS presentation_support (
+ reference TEXT PRIMARY KEY REFERENCES presentation_submissions(reference) ON DELETE CASCADE,
+ badge_name TEXT, meal_preference TEXT, dietary_other TEXT, allergen TEXT, access_support TEXT,
+ sensitive_consent_at TEXT, receipt_requested INTEGER NOT NULL CHECK(receipt_requested IN (0,1))
+);
 """
 
 def presentation_request(path,user,raw,listing=False):
@@ -338,11 +343,11 @@ def presentation_request(path,user,raw,listing=False):
         if listing:
             rows=db.execute("""SELECT reference, track, title, created_at FROM presentation_submissions
                               WHERE email=? ORDER BY created_at DESC LIMIT 50""",(email,)).fetchall()
-            profile=db.execute("""SELECT p.presenter,p.affiliation,d.category,d.phone,d.country,d.job_title
+            profile=db.execute("""SELECT p.presenter,p.affiliation,d.category,d.phone,d.country,d.job_title,s.badge_name
                 FROM presentation_submissions p JOIN presentation_applicant_details d ON d.reference=p.reference
-                WHERE p.email=? ORDER BY p.created_at DESC,p.reference DESC LIMIT 1""",(email,)).fetchone()
+                LEFT JOIN presentation_support s ON s.reference=p.reference WHERE p.email=? ORDER BY p.created_at DESC,p.reference DESC LIMIT 1""",(email,)).fetchone()
             if not profile:
-                profile=db.execute("""SELECT first_name||' '||last_name AS presenter,affiliation,category,phone,country,job_title
+                profile=db.execute("""SELECT first_name||' '||last_name AS presenter,affiliation,category,phone,country,job_title,badge_name
                     FROM registrations WHERE email=?""",(email,)).fetchone()
             return {"submissions":[dict(row) for row in rows],"profile":dict(profile) if profile else {}}
         if not isinstance(raw,dict) or raw.get("ack") is not True:
@@ -355,17 +360,29 @@ def presentation_request(path,user,raw,listing=False):
             text[key]=value.strip()
         if not all(text[k] for k in ("presenter","affiliation","title","abstract")):
             raise Invalid("invalid_submission")
+        contact=raw.get("email")
+        if not isinstance(contact,str) or contact.strip().casefold()!=email:
+            raise Invalid("signin_email_mismatch")
         category=raw.get("category")
         if not isinstance(category,str) or category not in RATES["both"]:
             raise Invalid("invalid_submission")
         details={}
-        for key in ("phone","country","job_title"):
+        for key in ("phone","country","job_title","badge_name","dietary_other","allergen","access_support"):
             value=raw.get(key,"")
-            if not isinstance(value,str) or len(value)>FIELDS[key] or any(ord(c)<32 for c in value):
+            if not isinstance(value,str) or len(value)>FIELDS[key] or any(
+                    ord(c)<32 and not (key in {"dietary_other","allergen","access_support"} and c in "\r\n") for c in value):
                 raise Invalid("invalid_submission")
             details[key]=value.strip() or None
         if not details["phone"] or not details["country"]:
             raise Invalid("invalid_submission")
+        meal=raw.get("meal_preference") or None
+        if meal is not None and (not isinstance(meal,str) or meal not in ENUM["meal_preference"]):
+            raise Invalid("invalid_submission")
+        if meal!="other":
+            details["dietary_other"]=None
+        has_sensitive=bool(details["allergen"] or details["access_support"])
+        if has_sensitive and raw.get("sensitive_consent") is not True:
+            raise Invalid("support_consent_required")
         track,method=raw.get("track"),raw.get("method")
         if track not in ("eposter","talk") or method not in ("file","link"):
             raise Invalid("invalid_submission")
@@ -404,6 +421,9 @@ def presentation_request(path,user,raw,listing=False):
           (reference,stamp,email,track,*(text[k] for k in ("presenter","affiliation","title","abstract","coauthors","keywords")),method,filename,mime,content,link))
         db.execute("""INSERT INTO presentation_applicant_details(reference,category,phone,country,job_title)
             VALUES (?,?,?,?,?)""",(reference,category,details["phone"],details["country"],details["job_title"]))
+        db.execute("""INSERT INTO presentation_support VALUES (?,?,?,?,?,?,?,?)""",
+            (reference,details["badge_name"],meal,details["dietary_other"],details["allergen"],
+             details["access_support"],stamp if has_sensitive else None,int(raw.get("receipt_requested") is True)))
         return {"reference":reference,"status":"local_received"}
 
 

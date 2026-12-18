@@ -4,11 +4,11 @@
  const status=$('#submit-status'), login=$('#submit-login'), auth=$('#submit-auth'), workspace=$('#submit-workspace');
  const tokenButton=$('#submit-token'), account=$('#submit-account');
  let token=null, loadedUser=null, busy=false;
- const profileFields=['presenter','affiliation','category','job_title','phone','country'];
+ const profileFields=['presenter','affiliation','category','job_title','phone','country','badge_name'];
  function fillProfile(profile){
    for(const key of profileFields)if(!f[key].value && profile?.[key])f[key].value=profile[key];
  }
- const human={signin_required:'Sign in again before submitting.',invalid_submission:'Check the required details and file or link.',invalid_material:'Use a valid PDF, or a PPTX for 3-Minute Talk, up to 8 MB. Links must use HTTPS.',request_too_large:'The file exceeds the 8 MB preview limit.',invalid_email:'Use a sample email ending in .invalid.',storage_failed:'Local storage is unavailable. Try again.',offline:'The local preview server is not ready. Please reopen it with start-preview.cmd.'};
+ const human={signin_required:'Sign in again before submitting.',invalid_submission:'Check the required details and file or link.',support_consent_required:'Agree to store allergy or accessibility details before submitting them.',invalid_material:'Use a valid PDF, or a PPTX for 3-Minute Talk, up to 8 MB. Links must use HTTPS.',request_too_large:'The file exceeds the 8 MB preview limit.',invalid_email:'Use a sample email ending in .invalid.',storage_failed:'Local storage is unavailable. Try again.',offline:'The local preview server is not ready. Please reopen it with start-preview.cmd.'};
  const report=(s,bad=false)=>{status.textContent=s;status.dataset.error=bad?'1':'0';};
  const reportError=e=>report(human[e.message]||'Could not complete that step. Check the details and try again.',true);
  async function api(path, data={}){
@@ -26,6 +26,11 @@
    $('#submit-link-box').hidden=!link;f.material_url.disabled=!link;f.material_url.required=link;
    f.attachment.accept=track==='talk'?'.pdf,.pptx':'.pdf';
    $('#submit-format').textContent=track==='talk'?'PPTX or PDF, up to 8 MB.':'PDF, up to 8 MB.';
+   const other=f.meal_preference.value==='other', consent=f.sensitive_consent.checked;
+   $('#submission-dietary').hidden=!other;f.dietary_other.disabled=!other;
+   $('#submission-support').hidden=!consent;f.allergen.disabled=!consent;f.access_support.disabled=!consent;
+   if(!consent){f.allergen.value='';f.access_support.value='';}
+   if(!other)f.dietary_other.value='';
  }
  function applyHash(){
    const t=location.hash.slice(1);
@@ -43,7 +48,7 @@
  async function refresh(){
    const u=await api('/api/email-demo/session');
    loadedUser=u.signed_in?u.email:null;
-   auth.hidden=!!loadedUser;workspace.hidden=!loadedUser;account.textContent=loadedUser||'';
+   auth.hidden=!!loadedUser;workspace.hidden=!loadedUser;account.textContent=loadedUser||'';f.email.value=loadedUser||'';
    if(loadedUser){
      const info=await api('/api/presentations/list');
      fillProfile(info.profile);
@@ -72,7 +77,7 @@
    e.preventDefault();if(!loadedUser||busy)return;busy=true;report('');
    const button=form.querySelector('button[type=submit]');button.disabled=true;
    try{
-     const data=Object.fromEntries(new FormData(form));delete data.attachment;data.ack=f.ack.checked;
+     const data=Object.fromEntries(new FormData(form));delete data.attachment;data.ack=f.ack.checked;data.sensitive_consent=f.sensitive_consent.checked;data.receipt_requested=f.receipt_requested.checked;
      if(data.method==='file'){
        const file=f.attachment.files[0];
        if(!file||file.size>8*1024*1024)throw new Error('request_too_large');
@@ -83,7 +88,7 @@
        });
      }
      const out=await api('/api/presentations',data);
-     const track=f.track.value;form.reset();f.track.value=track;fillProfile(data);sync();
+     const track=f.track.value;form.reset();f.track.value=track;f.email.value=loadedUser;fillProfile(data);sync();
      report('Saved locally. Your demo submission reference is '+out.reference+'.');
      try{historyRows((await api('/api/presentations/list')).submissions);}catch{}
    }catch(err){reportError(err);}

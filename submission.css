@@ -34,3 +34,4 @@
 .submission-aside a:focus-visible{outline:2px solid #16438b;outline-offset:2px}
 
 .presenter-profile .submission-note{margin:0;color:#465a78;font-size:.93rem}.presenter-profile legend{color:#173868}
+.submission-page [hidden]{display:none!important}

@@ -85,7 +85,7 @@ async function openDetail(ref){
     $('detail-ref').textContent=r.reference;$('detail-title').textContent=r.title||r.name;
     const details={Applicant:r.name,Email:r.email,Institution:r.affiliation,'Programme / track':label[r.track],Status:label[r.state],'Submitted (Bangkok)':formatDate(r.created_at)};
     if(kind==='attendees')Object.assign(details,{Category:label[r.category],Phone:r.phone,'Badge name':r.badge_name,Position:r.job_title,Country:r.country,Fee:'THB '+r.fee_draft.toLocaleString('en-GB'),'Transfer time (Bangkok)':r.transfer_bangkok?.replace('T',' '),'Evidence received (Bangkok)':formatDate(r.received_at),'Receipt requested':r.receipt_requested?'Yes':'No'});
-    else Object.assign(details,{Category:label[r.category],Phone:r.phone,Country:r.country,Position:r.job_title,Abstract:r.abstract,Coauthors:r.coauthors,Keywords:r.keywords});
+    else Object.assign(details,{Category:label[r.category],Phone:r.phone,Country:r.country,Position:r.job_title,'Badge name':r.badge_name,'Receipt requested':r.receipt_requested==null?'—':r.receipt_requested?'Yes (if attending separately)':'No',Abstract:r.abstract,Coauthors:r.coauthors,Keywords:r.keywords});
     $('fields').replaceChildren(...Object.entries(details).flatMap(([key,val])=>[make('dt',key),make('dd',val||'—')]));
     $('material').replaceChildren();
     if(r.received_at||r.method==='file'){
