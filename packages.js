@@ -1,14 +1,14 @@
 "use strict";
 (() => {
- const RATES={workshop:{government:5000,private:6500,student:4000},conference:{government:4500,private:4500,student:3000},both:{government:9000,private:10000,student:6000}};
+ const RATES={workshop:{government:5000,private:6000,student:3000},conference:{government:5000,private:6000,student:2000},both:{government:9000,private:11000,student:4000}};
  const PASSES=[
+  {id:'both',days:4,title:'Workshop + conference',date:'27–30 Apr 2027',desc:'Access to both tracks over four days'},
   {id:'workshop',days:2,title:'Workshop only',date:'27–28 Apr 2027',desc:'Hands-on training in health data and AI'},
-  {id:'conference',days:2,title:'Conference only',date:'29–30 Apr 2027',desc:'Talks, panels and research presentations'},
-  {id:'both',days:4,title:'Workshop + conference',date:'27–30 Apr 2027',desc:'Access to both tracks over four days'}
+  {id:'conference',days:2,title:'Conference only',date:'29–30 Apr 2027',desc:'Talks, panels and research presentations'}
  ];
- const CATEGORIES={government:'Government',private:'Private sector',student:'Student'};
+ const CATEGORIES={government:'Government',private:'General public / private sector',student:'Student'};
  const root=document.querySelector('#pass-options'),category=document.querySelector('#pass-category'),summary=document.querySelector('#pass-summary'),open=document.querySelector('#pass-continue'),panel=document.querySelector('#application-step'),review=document.querySelector('#pass-review'),close=document.querySelector('#pass-close');
- let selected=null,finished=false;
+ let selected=PASSES[0].id,finished=false;
 
  const money=n=>new Intl.NumberFormat('en-GB').format(n);
  const amt=n=>'THB '+money(n);
@@ -18,7 +18,7 @@
  function updateSummary(){const pass=PASSES.find(p=>p.id===selected);open.disabled=!(pass&&category.value);
   summary.textContent=finished?('Preview complete. Nothing was submitted.'):pass&&category.value?
   ('Selected: ')+pass.title+' · '+CATEGORIES[category.value]+' · '+price(pass):
-  ('Select your organisation type and one programme to continue.');
+  ('Select your organisation type to continue. You can change the preselected programme.');
  }
  function labelContent(){const old=category.value;kinds();category.value=old;root.replaceChildren();PASSES.forEach(pass=>{
    const label=make('label','pass-card'),input=make('input'),body=make('span','pass-content');label.dataset.pass=pass.id;input.type='radio';input.name='pass';input.value=pass.id;input.checked=selected===pass.id;input.setAttribute('aria-label',pass.title);
@@ -313,7 +313,7 @@
    try{await payApi('/api/email-demo/signout',{});}
    catch{payError.textContent=authMessage('offline');return;}
    authEpoch++;setAccount(null);form.reset();authForm.reset();inbox.hidden=true;emailLink.removeAttribute('href');
-   selected=null;finished=false;labelContent();history.replaceState(null,'',location.pathname+location.search);openEmailGate();
+   selected=PASSES[0].id;finished=false;labelContent();history.replaceState(null,'',location.pathname+location.search);openEmailGate();
  });
  addEventListener('popstate',()=>{if(applyPaymentHash())return;if(authUser)authLanding(authUser);else openEmailGate();});
 

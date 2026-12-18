@@ -1,7 +1,7 @@
 
 # HIH International Conference 2027
 
-English-only conference site and local registration prototype for internal team development. Speaker participation, venue, programme and fees remain provisional.
+English-only conference site and local registration prototype for internal team development. The public programme is 27–30 April 2027. The timetable follows the latest agenda and preview fees follow section 12 of the latest project proposal. Speaker participation, room assignments and fees remain provisional.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ Or run `start-preview.cmd` on Windows. Open http://127.0.0.1:8765/. Use `attende
 - `program.js`, `i18n.js`: English programme and date labels.
 - `register.html`, `packages.js`, `application.css`, `registration.css`: email demo, registration, correction of applicant details before evidence submission and review-pending status.
 - `server.py`: loopback-only Python/SQLite backend. Draft fees are computed on the server; update both backend and display tables together.
-- `assets/`: project-relative fonts and visual assets. `hih-center/overview.html` is the English handoff page using the centre's general description and published contact information; the separate centre prototype and internal team media are excluded.
+- Project-relative assets sit under assets/. The tracked hih-center/overview.html retains the English centre site design, research sections and institutional contact information.
 
 ## Data and production boundary
 
@@ -28,3 +28,15 @@ This demo authenticates only synthetic `.invalid` addresses. Never expose the se
 ## Asset sources
 
 Institutional marks are for affiliation identification, not sponsorship. Imperial wordmark and portraits: official Imperial College London profiles. KISTI mark: official KISTI technology platform. Korean speaker image sources and team roles: ASEAN–South Korea EpiSight project. Chulabhorn Royal Academy marks and font were provided or sourced from the centre's local reference project.
+
+The full English centre copy with the staff directory remains local under hih-center/en.html. The Learn more link selects it when it is available via the preview server, and otherwise opens the tracked overview. Individual staff contact details, staff portraits and videos are not tracked.
+
+### Thai speaker portrait credits (local preview)
+
+- Ruengpung Sutthent: https://www.cra.ac.th/en/featured_stories/view/executive-committee
+- Rajata Rajatanavin: https://www.cra.ac.th/en/featured_stories/view/executive-committee
+- Tiranee Achalakul: https://bdi.or.th/en/executive/
+- Todsaporn Fuangrod: https://engj.eng.chula.ac.th/ej/article/download/4613/1389#page=12
+- Virasakdi Chongsuvivatwong: https://profiles.tdr-global.net/Virasakdi.Chongsuvivatwong
+
+Confirm portrait reuse permissions before public deployment.

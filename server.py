@@ -23,9 +23,9 @@ ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "HIHConference2027"
 DB = DATA / "registrations.sqlite3"
 RATES = {
-    "workshop": {"government":5000, "private":6500, "student":4000},
-    "conference": {"government":4500, "private":4500, "student":3000},
-    "both": {"government":9000, "private":10000, "student":6000},
+    "workshop": {"government": 5000, "private": 6000, "student": 3000},
+    "conference": {"government": 5000, "private": 6000, "student": 2000},
+    "both": {"government": 9000, "private": 11000, "student": 4000},
 }
 NOTICE = "local-preview-v2"
 SCHEMA = """

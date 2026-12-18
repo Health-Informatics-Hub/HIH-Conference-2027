@@ -20,7 +20,22 @@ uploads/
 receipts/
 exports/
 local-data/
-# A separate centre prototype is retained locally; only the public-info page is shared.
+# Share the centre overview and its public-facing assets, not the staff directory.
 hih-center/*
 !hih-center/overview.html
+!hih-center/styles.css
+!hih-center/branding.css
+!hih-center/experience.css
+!hih-center/journal.css
+!hih-center/script.js
+!hih-center/assets/
+hih-center/assets/*
+!hih-center/assets/campus-watermark.svg
+!hih-center/assets/chulabhorn-academy-horizontal.png
+!hih-center/assets/hih-logo.png
+!hih-center/assets/hih-welcome-lockup.png
+!hih-center/assets/objectives-research-illustration.jpg
+!hih-center/assets/fonts/
+hih-center/assets/fonts/*
+!hih-center/assets/fonts/*.woff2
 assets/speakers/kisti-project-source.png

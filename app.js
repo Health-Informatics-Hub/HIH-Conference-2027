@@ -3,8 +3,7 @@ const days=document.querySelector('#days'), schedule=document.querySelector('#sc
 let activeDay=0;
 const agendaTracks=[
  {key:'workshop',en:'Workshop'},
- {key:'conference',en:'Conference'},
- {key:'collaboration',en:'Collaboration'}
+ {key:'conference',en:'Conference'}
 ];
 const agendaGlyphs={
  workshop:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6m-3-4v4M10 8l-2 2 2 2m4-4 2 2-2 2"/>',
@@ -31,7 +30,7 @@ function agendaText(tag,cls,content){
  node.textContent=content;
  return node;
 }
-function trackFor(i){return agendaTracks[i<2?0:i<4?1:2];}
+function trackFor(i){return agendaTracks[i<2?0:1];}
 function drawDay(index){
  if(!days||!schedule)return;
  activeDay=index;
@@ -50,11 +49,10 @@ function drawDay(index){
  const meta=agendaText('p','agenda-panel-meta','Day '+(index+1)+' · '+item.date+' · '+track.en);
  const title=agendaText('h3','agenda-panel-title',item.title);
  copy.append(meta,title);
- if(index===4)copy.append(agendaText('p','agenda-panel-info','Separate meeting · Not part of general registration'));
  const tz=agendaText('span','agenda-tz','UTC+7');tz.prepend(agendaIcon('clock'));
  head.append(headIcon,copy,tz);
  const timeline=document.createElement('ol');timeline.className='agenda-timeline';timeline.setAttribute('role','list');
- item.sessions.forEach(([clock,label],i)=>{
+ item.sessions.forEach(([clock,label,lead])=>{
   const kind=label==='Lunch'?'lunch':label==='Break'?'break':/e-poster/i.test(label)?'poster':/MoU/.test(label)?'document':/discussion|panel/i.test(label)?'collaboration':track.key;
   const row=document.createElement('li'); row.className='session agenda-session'; row.dataset.kind=kind;
   const time=document.createElement('span');time.className='agenda-time';
@@ -64,7 +62,9 @@ function drawDay(index){
    time.append(times[0],'–',times[1]);
   } else {time.textContent=clock;}
   const mark=document.createElement('span');mark.className='agenda-session-mark';mark.append(agendaIcon(kind));
-  row.append(time,mark,agendaText('span','agenda-session-title',label));
+  const cell=agendaText('span','agenda-session-title',label);
+  if(lead)cell.append(agendaText('small','agenda-session-lead',lead));
+  row.append(time,mark,cell);
   timeline.append(row);
  });
  schedule.replaceChildren(head,timeline);
@@ -105,7 +105,7 @@ if(document.body.classList.contains('hih-motion-home')){
 (()=>{
  const popup=document.querySelector('#speaker-profile');
  if(!popup||typeof popup.showModal!=='function')return;
-  const bios=[{"role": "Principal Researcher · KISTI", "bio": "The EpiSight project lists Ahn as a KISTI researcher. His work spans bioinformatics and high-performance computing for health research. Publications from KISTI include work applying AI to support public-health monitoring.", "href": "https://www.kisti.re.kr/eng/"}, {"role": "Postdoctoral Researcher · KISTI", "bio": "The EpiSight project and published papers identify Kim as a KISTI researcher in Daejeon. Her published work uses population data to study health behaviours, including weight-control behaviour in adolescents and associations between sleep, sedentary behaviour and fatty liver disease in Korean adults.", "href": "https://www.kisti.re.kr/eng/"}, {"role": "Senior Researcher · KISTI", "bio": "The EpiSight programme lists Kim as a KISTI senior researcher on the South Korean team of the ASEAN–South Korea data collaboration. An individual KISTI profile confirming further education and career details was not found.", "href": "https://www.kisti.re.kr/eng/"}, {"role": "Professor of Respiratory Epidemiology", "bio": "Based at the School of Public Health, Quint leads a group that links and analyses routinely collected electronic health records to study respiratory conditions such as chronic obstructive pulmonary disease and asthma.", "href": "https://profiles.imperial.ac.uk/j.quint"}, {"role": "Associate Professor · Department of Bioengineering", "bio": "Ballester works at the intersection of computational methods, machine learning, drug discovery and cancer research. Imperial’s profile lists his Royal Society Wolfson Fellowship.", "href": "https://profiles.imperial.ac.uk/p.ballester"}, {"role": "Clinical Associate Professor in Digital Health", "bio": "Neves is based at the School of Public Health and directs the Global Digital Health Unit. Her team studies how digital technologies can improve healthcare delivery and support public health.", "href": "https://profiles.imperial.ac.uk/ana.luisa.neves14/about"}];
+  const bios=[{"role": "Principal Researcher · KISTI", "bio": "The EpiSight project lists Ahn as a KISTI researcher. His work spans bioinformatics and high-performance computing for health research. Publications from KISTI include work applying AI to support public-health monitoring."}, {"role": "Postdoctoral Researcher · KISTI", "bio": "The EpiSight project and published papers identify Kim as a KISTI researcher in Daejeon. Her published work uses population data to study health behaviours, including weight-control behaviour in adolescents and associations between sleep, sedentary behaviour and fatty liver disease in Korean adults."}, {"role": "Senior Researcher · KISTI", "bio": "The EpiSight programme lists Kim as a KISTI senior researcher on the South Korean team of the ASEAN–South Korea data collaboration. An individual KISTI profile confirming further education and career details was not found."}, {"role": "Professor of Respiratory Epidemiology", "bio": "Based at the School of Public Health, Quint leads a group that links and analyses routinely collected electronic health records to study respiratory conditions such as chronic obstructive pulmonary disease and asthma."}, {"role": "Associate Professor · Department of Bioengineering", "bio": "Ballester works at the intersection of computational methods, machine learning, drug discovery and cancer research. Imperial’s profile lists his Royal Society Wolfson Fellowship."}, {"role": "Clinical Associate Professor in Digital Health", "bio": "Neves is based at the School of Public Health and directs the Global Digital Health Unit. Her team studies how digital technologies can improve healthcare delivery and support public health."}, {"role": "Thailand · Draft programme", "bio": "Opens the workshop and introduces the programme and its health-data goals."}, {"role": "Thailand · Draft programme", "bio": "Listed for the opening ceremony and invited to the Thailand collaboration panel."}, {"role": "Thailand · Draft programme", "bio": "The programme lists two sessions on Thailand’s big-data landscape and its application to healthcare service planning."}, {"role": "Thailand · Draft programme", "bio": "The programme lists a session on AI in Thai healthcare, including model validation and clinical implementation."}, {"role": "Thailand · Draft programme", "bio": "The programme lists a session on NHSO claims data for epidemiology, health services research and health policy."}];
 const q=selector=>popup.querySelector(selector);
  let opener=null;
  const close=q('.bio-close');
@@ -115,34 +115,49 @@ const q=selector=>popup.querySelector(selector);
  const role=q('.bio-role');
  const org=q('.bio-org');
  const summary=q('#bio-summary');
- const topic=q('.bio-topic');
- const topicLabel=q('.bio-topic-label');
+ const sessions=q('.bio-sessions');
 
- const primary=q('.bio-primary');
-
- document.querySelectorAll('.speaker-card').forEach((card,i)=>{
+ document.querySelectorAll('.speaker-card').forEach(card=>{
+  const i=Number(card.dataset.speaker)-1;
   const link=card.querySelector('.speaker-credit'),info=bios[i];
   if(!link||!info)return;
   link.setAttribute('aria-haspopup','dialog');
   link.setAttribute('aria-controls',popup.id);
+  card.classList.add('speaker-card-clickable');
+  card.addEventListener('click',event=>{
+   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+   if(event.target.closest('a, button, input, select, textarea, summary, [role="button"]'))return;
+   const selection=window.getSelection();
+   if(selection&&!selection.isCollapsed&&card.contains(selection.anchorNode))return;
+   link.click();
+  });
   link.addEventListener('click',event=>{
    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
    event.preventDefault();
-   const korea=i<3;
+   const korea=i<3, uk=i>=3&&i<6;
    opener=link;
    name.textContent=card.querySelector('h3').textContent;
    const thumb=card.querySelector('figure img');
-   pic.src=thumb.getAttribute('src');pic.alt=thumb.alt;
+   pic.hidden=!thumb;popup.classList.toggle('bio-no-photo',!thumb);
+   if(thumb){pic.src=thumb.getAttribute('src');pic.alt=thumb.alt;}else{pic.removeAttribute('src');pic.alt='';}
    heading.textContent='Speaker profile';
    close.textContent='Close';
    role.textContent=info.role;
-   org.textContent=korea?'Korea Institute of Science and Technology Information (KISTI)':'Imperial College London';
+   org.textContent=korea?'Korea Institute of Science and Technology Information (KISTI)':uk?'Imperial College London':card.querySelector('.speaker-org').textContent.trim();
    const brand=card.querySelector('.speaker-mark'); if(brand)org.append(brand.cloneNode(true));
    summary.textContent=info.bio;
-   topicLabel.textContent='Topic in the draft programme';
-   topic.textContent=card.querySelector('.speaker-topic').textContent;
-   primary.href=info.href;
-   primary.textContent=korea?'Visit the KISTI website':'View the Imperial profile';
+   const key=name.textContent.trim().toLowerCase();
+   const rows=typeof PROGRAM==='undefined'?[]:PROGRAM.flatMap((day,number)=>day.sessions
+      .filter(([, , credit])=>credit?.toLowerCase().includes(key))
+      .map(([time,title,credit])=>{
+       const item=document.createElement('li');
+       item.append(agendaText('p','bio-session-time','Day '+(number+1)+' · '+day.date+' · '+time+' (UTC+7)'),
+         agendaText('strong','bio-session-title',title));
+       if(/panel/i.test(title))item.append(agendaText('small','bio-session-credits',credit));
+       return item;
+      }));
+   if(!rows.length)rows.push(agendaText('li','bio-session-title','No individual session is listed yet.'));
+   sessions.replaceChildren(...rows);
    popup.showModal();
   });
  });
@@ -150,3 +165,12 @@ const q=selector=>popup.querySelector(selector);
  popup.addEventListener('click',event=>{if(event.target===popup)popup.close()});
  popup.addEventListener('close',()=>{opener?.focus();opener=null;});
 })();
+
+// A local copy can include the staff directory; shared checkouts use the overview.
+const centreLink=document.querySelector('#about-more');
+if(centreLink&&['http:','https:'].includes(location.protocol)){
+ const localCentre=new URL('hih-center/en.html',location.href);
+ fetch(localCentre,{method:'HEAD',cache:'no-store'}).then(response=>{
+  if(response.ok&&response.headers.get('Content-Type')?.startsWith('text/html'))centreLink.href=localCentre.href;
+ }).catch(()=>{});
+}

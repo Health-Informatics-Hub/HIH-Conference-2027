@@ -1,1 +1,1 @@
-const DAYS_EN=[["27 Apr", "Healthcare databases, data engineering and epidemiology"], ["28 Apr", "Healthcare data science, AI forecasting and digital health"], ["29 Apr", "Conference: Big data and real-world evidence"], ["30 Apr", "Conference: Digital health, AI adoption and collaboration"], ["3 May", "Research collaboration meeting"]];
+// English-only conference.

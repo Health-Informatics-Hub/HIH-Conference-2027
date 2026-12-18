@@ -318,3 +318,157 @@ html[data-motion="paused"] .arrived,html[data-motion="paused"] .hero .hero-body>
 #about .mission-grid article>p{margin-bottom:12px}
 #about .mission-grid .mission-more{margin-top:auto}
 @media(max-width:760px){#about .mission-grid:has(.mission-more[open]){grid-auto-rows:auto}}
+
+/* Four public days and a navy-and-gold speaker profile. */
+.hih-motion-home #program .days{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:760px){.hih-motion-home #program .days{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.agenda-session-lead{display:block;margin-top:3px;color:#435879;font-weight:500;font-size:.84em;line-height:1.4}
+#speakers .speaker-card-text .speaker-copy{flex:1;padding:24px;min-height:200px;border-top:3px solid #d9b773}
+.speaker-mark.kisti:has(img[src$="kisti-supplied.png"]),#speakers .speaker-org .speaker-mark.kisti:has(img[src$="kisti-supplied.png"]),.speaker-mark.local-brand{width:auto;height:auto;min-height:30px;background:#fff;padding:5px 8px;border-radius:3px;flex-shrink:0}
+.speaker-mark.kisti>img[src$="kisti-supplied.png"],#speakers .speaker-org .speaker-mark.kisti>img[src$="kisti-supplied.png"],.speaker-mark.local-brand>.speaker-inst-logo{position:static;display:block;width:auto;height:auto;max-width:126px;max-height:43px;object-fit:contain}
+#speaker-profile{padding:0;width:min(760px,calc(100% - 26px));max-height:calc(100dvh - 28px);margin:auto;overflow:auto;border:1px solid #c39c5c;border-radius:8px;color:#172d52;background:#f7f9fe;box-shadow:0 30px 100px #020a24bf}
+#speaker-profile[open]{animation:profile-entry .32s cubic-bezier(.2,.75,.2,1) both}
+#speaker-profile::backdrop{background:#061433cc;backdrop-filter:blur(7px)}
+#speaker-profile .bio-close{top:13px;right:15px;z-index:2;color:#fff;background:#183865;border:1px solid #6e87aa;padding:7px 13px}
+#speaker-profile .bio-header{position:relative;isolation:isolate;overflow:hidden;margin:0;padding:47px clamp(17px,5vw,42px) 27px;gap:clamp(12px,4vw,31px);background:radial-gradient(ellipse at 100% 0%,#264b83 0%,transparent 64%),linear-gradient(120deg,#07162e,#102a54);border-bottom:2px solid #c39c5c;color:#fff}
+#speaker-profile .bio-header::before{content:"";position:absolute;z-index:-1;inset:0;background:repeating-linear-gradient(132deg,transparent 0 30px,#8fa9d215 31px 32px);mask-image:linear-gradient(100deg,transparent 15%,#000)}
+#speaker-profile .bio-kicker{color:#efcf90;text-transform:uppercase;font-size:.72rem;letter-spacing:.18em;font-weight:800}
+#speaker-profile .bio-header h2{font-size:clamp(1.55rem,5vw,2.7rem);color:#fff;margin:3px 0 6px;line-height:1.1;overflow-wrap:anywhere}
+#speaker-profile .bio-role,#speaker-profile .bio-org{color:#d5e3fc;line-height:1.4;margin:5px 0}
+#speaker-profile .bio-org .speaker-mark{display:table;margin-top:10px}
+#speaker-profile .bio-photo{width:clamp(66px,19vw,156px);height:clamp(80px,22vw,172px);object-fit:contain;background:#192f50;border:1px solid #dbc18a;border-radius:4px;box-shadow:0 10px 30px #06132b7f}
+#speaker-profile .bio-photo[hidden]{display:none}
+#speaker-profile.bio-no-photo .bio-head{display:block}
+#speaker-profile #bio-summary{margin:0;padding:25px clamp(17px,5vw,42px) 18px;line-height:1.65}
+#speaker-profile .bio-topic-label{font-size:.78rem;letter-spacing:.10em;text-transform:uppercase}
+#speaker-profile .bio-primary{margin:4px clamp(17px,5vw,42px) 24px}
+@keyframes profile-entry{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#speaker-profile[open]{animation:none}}
+
+/* Small light packets continuously trace the data paths, without moving the text. */
+.hih-data-flow path{stroke:#a4d8ff;stroke-width:2;stroke-linecap:round;stroke-dasharray:2.8 10.3;animation:hih-transmit 13s linear infinite;opacity:.78}
+.hih-data-flow path:nth-child(2){stroke:#c4e6ff;animation-duration:16s;animation-direction:reverse;animation-delay:-5s}
+.hih-data-flow path:nth-child(3){stroke:#edcb85;animation-duration:20s;animation-delay:-9s;opacity:.65}
+.hih-data-flow path:nth-child(4){animation-duration:17s;animation-delay:-3s}
+@keyframes hih-transmit{to{stroke-dashoffset:-104.8}}
+@media(prefers-reduced-motion:reduce){.hih-data-flow{display:none}}
+#speaker-profile .bio-dialog-content{padding:0}
+#speaker-profile .bio-topic-box{margin:0 clamp(17px,5vw,42px) 17px;padding:12px 16px;border-radius:3px}
+#speaker-profile .bio-header{margin-bottom:0}
+#speaker-profile .bio-primary:focus-visible,#speaker-profile .bio-close:focus-visible{outline:3px solid #d9ae58;outline-offset:3px}
+
+
+/* Wider About HIH layout */
+@media (min-width: 1100px) {
+  #about.hub-about > .wrap {
+    width: min(1420px, calc(100% - 72px));
+  }
+  #about .hub-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr);
+    gap: clamp(36px, 3vw, 52px);
+  }
+  #about .mission-grid {
+    gap: 16px;
+  }
+}
+
+/* Thai speaker portraits share the same stage as the other delegations. */
+#speakers .speaker-card-thai figure>img{object-position:center center}
+
+/* CRA supplied artwork uses white lettering. */
+#speakers .speaker-mark.cra-brand, #speaker-profile .speaker-mark.cra-brand{background:#091a38;border:1px solid #7390ba55;padding:6px 9px}
+.speaker-mark.cra-brand>.speaker-inst-logo{max-width:138px;max-height:44px}
+
+/* Tighten only the surrounding white space of the KISTI mark. */
+#speakers .speaker-org .speaker-mark.kisti:has(>img[src$="kisti-supplied.png"]),
+#speaker-profile .bio-org .speaker-mark.kisti:has(>img[src$="kisti-supplied.png"]){
+  position:relative;display:inline-block;width:94px;height:43px;min-height:0;padding:0;overflow:hidden;
+}
+#speakers .speaker-org .speaker-mark.kisti>img[src$="kisti-supplied.png"],
+#speaker-profile .bio-org .speaker-mark.kisti>img[src$="kisti-supplied.png"]{
+  position:absolute;top:50%;left:50%;width:126px;height:auto;max-width:none;max-height:none;
+  transform:translate(-54.5%,-50%);
+}
+
+/* Tone-on-tone data watermark on the light home sections only. */
+body.hih-motion-home :is(#about,#program,#faq){position:relative;isolation:isolate}
+body.hih-motion-home :is(#about,#program,#faq)::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background-image:url("assets/data-watermark.svg");
+  background-repeat:no-repeat;background-size:min(67vw,780px) auto;background-position:right -58px top 0;
+  opacity:.55;
+}
+body.hih-motion-home #program::after{background-position:right -52px top -45px;opacity:.48}
+body.hih-motion-home #faq::after{background-position:left -36px center;opacity:.40}
+@media(max-width:760px){
+  body.hih-motion-home :is(#about,#program,#faq)::after{
+    background-size:min(94vw,520px) auto;background-position:right -48px top 4px;opacity:.28
+  }
+  body.hih-motion-home #faq::after{background-position:left -38px center;opacity:.25}
+}
+
+#speakers .speaker-card-clickable{cursor:pointer}
+#speakers .speaker-card-clickable:focus-within{border-color:#d9b773}
+
+#speaker-profile .bio-topic-label{margin:0 0 10px;color:#184582;font-weight:800;letter-spacing:.08em}
+#speaker-profile .bio-topic-box{margin-bottom:25px}
+.bio-sessions{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.bio-sessions li{padding:9px 12px;background:#fff;border:1px solid #d6e2f4;border-radius:4px}
+.bio-session-time{margin:0 0 2px;color:#385a88;font-size:.82rem;font-weight:700}
+.bio-session-title{display:block;color:#132b54;font-size:.95rem;line-height:1.45}
+.bio-session-credits{display:block;margin-top:5px;color:#405779;line-height:1.45}
+
+/* Gold particles behind the front-page content. */
+.hih-motion-home .gold-drift{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1;--dust:#bc8b36;--glow:#c7974660;--alpha:.52}
+.hih-motion-home .hero .gold-drift{z-index:0;--dust:#ffe1a0;--glow:#ecb65f8c;--alpha:.78;mask-image:linear-gradient(90deg,transparent,#000 48%)}
+.hih-motion-home .gold-drift::before,.hih-motion-home .gold-drift::after{
+  content:"";position:absolute;inset:-30px;opacity:var(--alpha);
+  background:
+    radial-gradient(circle at 13% 24%,var(--dust) 0 1.4px,transparent 2px),
+    radial-gradient(circle at 29% 73%,var(--glow) 0 2.4px,transparent 5px),
+    radial-gradient(circle at 46% 37%,var(--dust) 0 1.2px,transparent 2px),
+    radial-gradient(circle at 62% 67%,var(--glow) 0 2.2px,transparent 5px),
+    radial-gradient(circle at 75% 18%,var(--dust) 0 1.3px,transparent 2px),
+    radial-gradient(circle at 88% 53%,var(--dust) 0 1.6px,var(--glow) 2.5px,transparent 5px),
+    radial-gradient(circle at 96% 83%,var(--dust) 0 1px,transparent 2px);
+  animation:hih-gold-drift 22s ease-in-out infinite alternate;
+}
+.hih-motion-home .gold-drift::after{
+  transform-origin:47% 58%;rotate:180deg;scale:.94;opacity:calc(var(--alpha) * .65);
+  animation-duration:31s;animation-delay:-11s;animation-direction:alternate-reverse
+}
+@keyframes hih-gold-drift{0%{translate:-9px 10px}45%{translate:12px -11px}100%{translate:26px -25px}}
+@media(max-width:760px){.hih-motion-home .gold-drift{--alpha:.37}.hih-motion-home .hero .gold-drift{--alpha:.58}}
+@media(prefers-reduced-motion:reduce){.hih-motion-home .gold-drift::before,.hih-motion-home .gold-drift::after{animation:none}}
+
+/* CRA-inspired orange pictograms, with a lighter orange on dark cards. */
+.hih-motion-home{--hih-icon-orange:#ad430e;--hih-icon-orange-light:#ffae71;--hih-icon-orange-surface:#fff2e5;--hih-icon-orange-border:#f0c79f}
+#program .agenda-day-icon,
+#program .agenda-session-mark,
+#about .mission-card-top svg{
+  color:var(--hih-icon-orange);background:linear-gradient(145deg,#fffaf4,var(--hih-icon-orange-surface));
+  border:1px solid var(--hih-icon-orange-border);border-radius:8px;
+}
+#program .agenda-day-icon .agenda-icon,#program .agenda-session-mark .agenda-icon{stroke-width:1.85}
+#program [aria-pressed="true"] .agenda-day-icon,#program .agenda-panel-icon{
+  color:var(--hih-icon-orange-light);background:#ed782325;border:1px solid #ffae7166;border-radius:8px;
+}
+#program .agenda-tz .agenda-icon{color:var(--hih-icon-orange-light)}
+#about .mission-card-top svg{stroke:var(--hih-icon-orange)}
+#about .mission-card-top>span{color:var(--hih-icon-orange)}
+
+/* Separate the moving photograph from the stationary contrast overlay and text. */
+.hih-motion-home .hero{background-image:radial-gradient(ellipse at 82% 44%,#295eca 0,#091d50 45%,#061636 75%)}
+.hero-image-motion{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.hero-image-motion::before,.hero-image-motion::after{content:"";position:absolute;inset:0}
+.hero-image-motion::before{
+  inset:-7%;background:url("assets/hero.webp") center/cover no-repeat;
+  transform-origin:66% 50%;animation:hero-slow-drift 36s ease-in-out infinite alternate;
+}
+.hero-image-motion::after{background:linear-gradient(90deg,#061636 2%,#061636ed 28%,#06163675 67%,#08235e36)}
+@keyframes hero-slow-drift{
+  0%{transform:rotate(-1.6deg) translateX(-.6%) scale(1)}
+  100%{transform:rotate(1.8deg) translateX(.8%) scale(1.04)}
+}
+@media(max-width:760px){.hero-image-motion::before{background-position:60% center}}
+@media(prefers-reduced-motion:reduce){.hero-image-motion::before{animation:none;inset:0}}
