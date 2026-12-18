@@ -6,7 +6,7 @@
 .registration-page .pass-card .pass-content,.hih-motion-home #about .hub-identity,.hih-motion-home #about .mission-grid article,
 .hih-motion-home #faq details{border-radius:0;clip-path:var(--hih-card-shape)}
 .hih-motion-home #program .days button[aria-pressed=true],.ops-counts button[aria-pressed=true]{border-color:var(--hih-card-gold)}
-:is(.entry-card,.wizard-form-card,.payment-card,.submission-card,.submission-aside,.ops-card),
+:is(.entry-card,.wizard-form-card,.payment-card,.ops-card),
 .registration-page .pass-card .pass-content,.hih-motion-home #about .mission-grid article,.hih-motion-home #faq details{
   border:1px solid var(--hih-card-edge);border-top:3px solid var(--hih-card-accent)
 }

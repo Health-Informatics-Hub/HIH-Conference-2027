@@ -1,6 +1,6 @@
 .submission-page{background:#f3f7fd;color:#14264a}
 .submission-page [hidden]{display:none!important}
-.submission-hero{background:linear-gradient(110deg,#061734,#1a3d74);color:#fff;padding:clamp(38px,6vw,70px) 0;border-bottom:3px solid #caa15e}
+.submission-hero{background:linear-gradient(110deg,#061734,#1a3d74);color:#fff;padding:clamp(38px,6vw,70px) 0}
 .submission-hero .eyebrow{color:#f2cc87}
 .submission-hero h1{font-size:clamp(2.1rem,5vw,4.2rem);line-height:1.12;margin-bottom:14px}
 .submission-hero p:last-child{max-width:70ch;margin:0;color:#dfeaff}
